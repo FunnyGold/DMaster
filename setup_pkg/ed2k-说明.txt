@@ -1,0 +1,10 @@
+这个文件夹是给「内置 eMule」用的。
+
+DMaster 发布包不再自带 eMule（eMule 是 GPLv2，公开分发要单独遵守它的许可）。
+想用内置方式，请自行下载官方 eMule：
+  https://www.emule-project.com/
+把 emule.exe 以及它运行需要的文件放到本文件夹（ed2k\），
+然后在「设置 → BitTorrent → ED2K 链接用哪个程序打开」里选：
+  内置后台 eMule（DMaster 管理）
+
+不想装 eMule 的话，也可以在那里选「系统关联」或任意已安装的 ED2K 客户端。

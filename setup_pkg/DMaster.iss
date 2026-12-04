@@ -12,7 +12,7 @@
 ; ===================================================================
 
 #define AppName        "DMaster"
-#define AppVersion     "1.47.1"
+#define AppVersion     "1.47.2"
 #define AppPublisher   "DMaster"
 #define AppExeName     "DMaster.exe"
 
@@ -50,6 +50,7 @@ Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: 
 
 [Files]
 ; 主程序与运行时依赖
+Source: "ed2k-说明.txt"; DestDir: "{app}\ed2k"; Flags: ignoreversion
 Source: "app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]

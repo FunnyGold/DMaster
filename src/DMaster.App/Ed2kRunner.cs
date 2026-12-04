@@ -50,7 +50,7 @@ internal static class Ed2kRunner
         var exe = BundledExe();
         if (exe == null)
         {
-            error = "DMaster 没有内置 eMule（缺少 ed2k\\emule.exe）。";
+            error = "DMaster 不再内置 eMule。把官方 emule.exe 放到程序目录的 ed2k\\ 文件夹，或到「设置 → BitTorrent」改成交给外部程序。";
             return false;
         }
 

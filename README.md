@@ -75,7 +75,7 @@ https://github.com/FunnyGold/DMaster/releases/latest/download/dmaster-update.jso
 
 ## eMule 与 ED2K
 
-源码仓库**不包含** eMule 二进制。要用「内置 eMule」，请自行下载官方 eMule，把程序文件放到 `ed2k\` 目录（与 `DMaster.exe` 同级）。
+源码仓库和**公开安装包都不包含** eMule 二进制。要用「内置 eMule」，请自行下载官方 eMule，把程序文件放到 `ed2k\` 目录（与 `DMaster.exe` 同级，安装包会建好这个目录并放一份说明）。
 
 eMule 使用 **GPL v2**，与 DMaster 的 MIT 代码是相互独立的程序；若重新分发包含 eMule 的安装包，请自行遵守 GPL v2。详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 

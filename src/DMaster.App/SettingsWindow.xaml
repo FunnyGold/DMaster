@@ -669,7 +669,7 @@
                                 Click="Ed2kBrowse_Click"/>
                     </Grid>
                     <TextBlock x:Name="Ed2kHandlerHint" FontSize="11" Foreground="{DynamicResource TextSub}" Margin="0,6,0,0" TextWrapping="Wrap"
-                               Text="DMaster 本身不下载 ED2K，只把链接交给这里选定的程序。选「每次询问」时，遇到链接会弹窗让你挑。"/>
+                               Text="DMaster 本身不下载 ED2K，只把链接交给这里选定的程序。选「每次询问」时，遇到链接会弹窗让你挑。内置 eMule 需要你自己把 emule.exe 放到程序目录的 ed2k\ 文件夹（发布包不再自带）。"/>
                 </StackPanel>
             </ScrollViewer>
             <!-- ===== 定时下载 ===== -->
