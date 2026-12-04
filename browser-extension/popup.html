@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <style>
+    :root { color-scheme: light; }
+    body {
+      width: 286px;
+      margin: 0;
+      padding: 14px 16px 16px;
+      font: 13px/1.5 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      color: #1f2937;
+      background: #f4f6fa;
+    }
+    h1 { font-size: 14px; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
+    h1 .dot { width: 8px; height: 8px; border-radius: 50%; background: #c9d2e0; }
+    h1 .dot.on { background: #1f9d6b; }
+    .status { font-size: 12px; color: #6b7280; margin-bottom: 10px; }
+    .row {
+      background: #fff; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .row label { font-size: 13px; }
+    input[type="checkbox"] { width: 16px; height: 16px; accent-color: #2d7ff9; }
+    .port { display: flex; gap: 8px; align-items: center; }
+    input[type="number"] {
+      width: 76px; padding: 5px 8px; border: 1px solid #e8edf5; border-radius: 6px;
+      font: inherit; text-align: right;
+    }
+    button {
+      border: 0; border-radius: 7px; padding: 7px 12px; font: inherit; cursor: pointer;
+      background: #2d7ff9; color: #fff;
+    }
+    button.ghost { background: #f1f4f9; color: #1f2937; }
+    .hint { font-size: 11px; color: #8a94a6; margin-top: 10px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <h1><span id="dot" class="dot"></span> DMaster 接管</h1>
+  <div class="status" id="status">连接中…</div>
+
+  <div class="row">
+    <label for="takeover">接管浏览器下载</label>
+    <input type="checkbox" id="takeover">
+  </div>
+
+  <div class="row">
+    <label for="confirm">下载前弹出确认窗</label>
+    <input type="checkbox" id="confirm">
+  </div>
+
+  <div class="row">
+    <label for="sniff">嗅探网页音视频</label>
+    <input type="checkbox" id="sniff">
+  </div>
+
+  <div class="row">
+    <div class="port">
+      <label for="port">端口</label>
+      <input type="number" id="port" min="1024" max="65535" step="1">
+    </div>
+    <button class="ghost" id="save">保存</button>
+  </div>
+
+  <div class="row">
+    <label>嗅探计数</label>
+    <button class="ghost" id="reset">清零</button>
+  </div>
+
+  <div class="hint">
+    下载交给 DMaster 后，浏览器里会显示已取消，这是正常的。<br>
+    勾上「下载前弹出确认窗」后，点下载会先弹 IDM 那种确认框，可以改文件名和保存位置。<br>
+    回 DMaster 主窗口点「媒体嗅探」查看可下载的视频。
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

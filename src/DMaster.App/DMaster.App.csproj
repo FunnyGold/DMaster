@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\DMaster.Core\DMaster.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 只为一个托盘图标引入了 WinForms，但不要让它隐含的 using 污染 WPF 代码 -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 窗口/托盘通过 pack URI 读这个图标；exe 那份由 ApplicationIcon 单独嵌入 -->
+    <Resource Include="Assets\DMaster.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>DMaster</AssemblyName>
+    <RootNamespace>DMaster.App</RootNamespace>
+    <Product>DMaster</Product>
+    <AssemblyTitle>DMaster 下载器</AssemblyTitle>
+    <Version>1.47.1</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- exe 图标：资源管理器、任务栏、Alt-Tab 都读这里 -->
+    <ApplicationIcon>Assets\DMaster.ico</ApplicationIcon>
+    <!-- WFO0003：WinForms 分析器建议去掉 manifest 里的 DPI 设置，但 WPF 需要它 -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+</Project>

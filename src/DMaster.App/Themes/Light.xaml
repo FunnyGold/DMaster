@@ -1,0 +1,31 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 浅色主题：所有界面颜色都在这里，样式和窗口只引用键名 -->
+
+    <SolidColorBrush x:Key="Accent" Color="#2D7FF9"/>
+    <SolidColorBrush x:Key="AccentHover" Color="#1E6FE8"/>
+    <SolidColorBrush x:Key="AccentPressed" Color="#1A62CE"/>
+
+    <SolidColorBrush x:Key="TextMain" Color="#1F2937"/>
+    <SolidColorBrush x:Key="TextSub" Color="#8A94A6"/>
+
+    <SolidColorBrush x:Key="LineColor" Color="#E8EDF5"/>
+    <SolidColorBrush x:Key="PageBg" Color="#F4F6FA"/>
+    <SolidColorBrush x:Key="CardBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="InputBg" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="SoftBg" Color="#F1F4F9"/>
+
+    <SolidColorBrush x:Key="BtnHover" Color="#EAF1FD"/>
+    <SolidColorBrush x:Key="BtnPressed" Color="#DCE9FD"/>
+    <SolidColorBrush x:Key="TrackBg" Color="#E9EEF7"/>
+    <SolidColorBrush x:Key="RowHover" Color="#F7FAFF"/>
+    <SolidColorBrush x:Key="RowSelected" Color="#EDF4FF"/>
+
+    <SolidColorBrush x:Key="StateRunning" Color="#2D7FF9"/>
+    <SolidColorBrush x:Key="StateDone" Color="#1F9D6B"/>
+    <SolidColorBrush x:Key="StateFailed" Color="#E04F4F"/>
+    <SolidColorBrush x:Key="StatePaused" Color="#E69A23"/>
+    <SolidColorBrush x:Key="StateIdle" Color="#8A94A6"/>
+
+</ResourceDictionary>

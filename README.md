@@ -1,29 +1,90 @@
 # DMaster
 
-DMaster 下载器的发布页（**只放安装包和更新清单，不含源码**）。
+Windows 下载管理器：HTTP / HLS / DASH / BitTorrent / ED2K 接力，.NET 10 + WPF，界面全部自绘。
 
-| 文件 | 说明 |
-|---|---|
-| `DMaster-Setup-x.y.z.exe` | Windows 安装包（自包含，无需 .NET 运行时） |
-| `DMaster-x.y.z-portable.zip` | 便携版（解压即用） |
-| `dmaster-update.json` | 更新清单，客户端从 `releases/latest/download/dmaster-update.json` 读取 |
+![DMaster](docs/screenshot.png)
+
+## 功能
+
+- **HTTP 下载**：多线程分段、断点续传、限速、按站点/类型分目录
+- **流媒体**：HLS / DASH（分片滑动窗口、密钥缓存、自动合并音视频）
+- **BitTorrent**：磁力链 / `.torrent`、多文件选择、做种策略、健康度（tracker scrape）、
+  单任务上传限速、可选的「仅加密连接」、PeX / DHT / LPD、自动附加 tracker 列表
+- **BT 代理**：与「网络代理」隔离，可选不使用 / 系统代理 / PAC
+- **ED2K 接力**：可交给外部客户端或内置 eMule（需自行放置，见下）
+- **浏览器扩展**（MV3）：接管下载、页面链接/选中文字/媒体嗅探
+- **自动更新**：从 GitHub Release 的清单检查、SHA-256 校验、静默安装
+- **界面**：全自绘控件、深/浅主题、托盘、连接面板、任务来源标签
+
+## 环境
+
+- Windows 10 / 11 x64
+- 构建：.NET SDK 10
+- 安装包（可选）：Inno Setup 6/7
+- 运行：发布版是自包含单文件，不需要安装 .NET 运行时
+
+## 构建
+
+```powershell
+# 1. 编译（产物 dist\DMaster.exe，需要先关掉正在运行的 DMaster）
+.\build.cmd
+
+# 2. 自包含单文件发布
+dotnet publish src\DMaster.App\DMaster.App.csproj -c Release -r win-x64 `
+  --self-contained true -p:PublishSingleFile=true `
+  -p:IncludeNativeLibrariesForSelfExtract=false -p:DebugType=none -o publish_sc
+
+# 3. 安装包（可选）
+#    把 publish_sc 的内容拷到 setup_pkg\app 与 setup_pkg\portable，
+#    再用 Inno Setup 编译 setup_pkg\DMaster.iss
+```
+
+详细步骤（含便携包、发布到 GitHub Release、校验）见 `tools\publish-release.ps1` 和仓库的发布流程。
+
+## 目录
+
+```
+src/DMaster.Core/     下载引擎、任务调度、BT（MonoTorrent）、代理、更新检查
+src/DMaster.App/      WPF 界面：自绘主题、主窗、设置、各对话框、浏览器桥
+browser-extension/    Chrome/Edge MV3 扩展
+setup_pkg/            Inno Setup 工程
+tools/                发版脚本、冒烟测试
+```
 
 ## 自动更新
 
-DMaster 1.47.0 起自带更新检查：
+程序读取：
 
-- 启动约 8 秒后检查一次（每天最多一次）
-- 设置 → 启动与后台 → 软件更新：手动检查、修改清单地址
-- 下载后会校验清单里的 SHA-256，不通过直接放弃
+```
+https://github.com/FunnyGold/DMaster/releases/latest/download/dmaster-update.json
+```
 
-清单格式：
+格式：
 
-``json
+```json
 {
-  "version": "1.47.0",
-  "url": "https://github.com/FunnyGold/DMaster/releases/download/v1.47.0/DMaster-Setup-1.47.0.exe",
+  "version": "1.47.1",
+  "url": "https://github.com/.../DMaster-Setup-1.47.1.exe",
   "sha256": "<安装包 SHA-256>",
-  "size": 55309884,
+  "size": 55316403,
   "notes": "更新说明"
 }
-``
+```
+
+下载后必须校验 SHA-256 一致才会运行安装包；设置里可以关闭自动检查或改清单地址。
+
+## eMule 与 ED2K
+
+源码仓库**不包含** eMule 二进制。要用「内置 eMule」，请自行下载官方 eMule，把程序文件放到 `ed2k\` 目录（与 `DMaster.exe` 同级）。
+
+eMule 使用 **GPL v2**，与 DMaster 的 MIT 代码是相互独立的程序；若重新分发包含 eMule 的安装包，请自行遵守 GPL v2。详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+
+## 许可
+
+[MIT](LICENSE) © 2026 FunnyGold
+
+第三方组件许可见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+
+## 声明
+
+本项目仅供下载你有权访问的内容。使用者需自行遵守当地法律与网站条款。

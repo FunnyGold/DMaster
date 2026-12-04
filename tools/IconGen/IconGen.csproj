@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 一次性图标生成工具，不参与 DMaster 的构建，也不进 dist。
+       用法：dotnet run（在当前目录）传入输出 ico 的完整路径。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>IconGen</AssemblyName>
+    <RootNamespace>IconGen</RootNamespace>
+  </PropertyGroup>
+
+</Project>

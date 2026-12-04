@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DMaster.App/DMaster.App.csproj" />
+    <Project Path="src/DMaster.Core/DMaster.Core.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/DMaster.SmokeTest/DMaster.SmokeTest.csproj" />
+    <Project Path="tools/FakeFfmpeg/FakeFfmpeg.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,24 @@
+# 构建产物
+bin/
+obj/
+publish_sc/
+dist/
+data/
+setup_pkg/app/
+setup_pkg/portable/
+setup_pkg/Output/
+
+# 本地工具链（Inno Setup 等）
+.tools/
+
+# eMule（GPL v2，不随源码分发）
+ed2k/
+
+# 编辑器
+.vs/
+*.user
+*.suo
+
+# 临时文件
+*.tmp
+*.log
