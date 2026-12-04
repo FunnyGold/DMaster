@@ -1,5 +1,7 @@
 # DMaster
 
+[![build](https://github.com/FunnyGold/DMaster/actions/workflows/build.yml/badge.svg)](https://github.com/FunnyGold/DMaster/actions/workflows/build.yml)
+
 Windows 下载管理器：HTTP / HLS / DASH / BitTorrent / ED2K 接力，.NET 10 + WPF，界面全部自绘。
 
 ![DMaster](docs/screenshot.png)

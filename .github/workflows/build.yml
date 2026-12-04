@@ -1,0 +1,31 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: build (windows-x64)
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore src/DMaster.App/DMaster.App.csproj -r win-x64
+
+      - name: Build Core
+        run: dotnet build src/DMaster.Core/DMaster.Core.csproj -c Release --no-restore -v minimal
+
+      - name: Build App
+        run: dotnet build src/DMaster.App/DMaster.App.csproj -c Release -r win-x64 -p:SelfContained=false --no-restore -v minimal
