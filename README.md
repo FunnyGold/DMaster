@@ -53,6 +53,16 @@ setup_pkg/            Inno Setup 工程
 tools/                发版脚本、冒烟测试
 ```
 
+## 发布
+
+打 tag 并推送（例如 `v1.47.3`），GitHub Actions 会自动：
+
+- 构建自包含单文件、生成安装包与便携包
+- 计算 SHA-256 并生成 `dmaster-update.json`
+- 创建 Release 并上传三个资产
+
+也可以在 Actions 里手动触发 `release` 工作流：只构建、产物放在该次运行的 Artifacts 里，不会发 Release。
+
 ## 自动更新
 
 程序读取：
