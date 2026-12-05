@@ -109,7 +109,7 @@ jobs:
           $zip = "dist\setup\DMaster-$v-portable.zip"
           if (Test-Path $zip) { Remove-Item $zip -Force }
           Add-Type -AssemblyName System.IO.Compression.FileSystem
-          [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path 'setup_pkg\portable'), $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
+          [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path 'setup_pkg\portable').Path, $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
 
           $setup = "dist\setup\DMaster-Setup-$v.exe"
           if (-not (Test-Path $setup)) { throw "找不到安装包 $setup" }
