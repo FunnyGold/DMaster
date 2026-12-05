@@ -4,7 +4,7 @@
 
 Windows 下载管理器：HTTP / HLS / DASH / BitTorrent / ED2K 接力，.NET 10 + WPF，界面全部自绘。
 
-![DMaster](docs/screenshot.png?v=2)
+![DMaster](docs/screenshot.png?v=3)
 
 ## 功能
 
