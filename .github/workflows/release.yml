@@ -1,0 +1,156 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号（留空则取 csproj 里的 <Version>）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    name: build & package (windows-x64)
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = "${{ inputs.version }}"
+          if ([string]::IsNullOrWhiteSpace($v)) {
+            $v = [regex]::Match((Get-Content 'src/DMaster.App/DMaster.App.csproj' -Raw), '<Version>([^<]+)</Version>').Groups[1].Value
+          }
+          $v = $v.Trim()
+          if ([string]::IsNullOrWhiteSpace($v)) { throw '拿不到版本号' }
+
+          if ('${{ github.ref_type }}' -eq 'tag') {
+            $tagVersion = '${{ github.ref_name }}'.TrimStart('v')
+            if ($tagVersion -ne $v) { throw "tag ${{ github.ref_name }} 与 csproj 版本 $v 不一致" }
+          }
+
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Output "版本: $v"
+
+      - name: Publish
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish src/DMaster.App/DMaster.App.csproj -c Release -r win-x64 `
+            --self-contained true -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=false -p:DebugType=none `
+            -o publish_sc -v minimal
+          if ($LASTEXITCODE -ne 0) { throw 'publish 失败' }
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = '${{ steps.ver.outputs.version }}'
+          $repo = '${{ github.repository }}'
+          $tag = '${{ github.ref_name }}'
+          if ('${{ github.ref_type }}' -ne 'tag') { $tag = "v$v" }
+
+          foreach ($dir in @('setup_pkg\app', 'setup_pkg\portable')) {
+            if (Test-Path $dir) { Remove-Item "$dir\*" -Recurse -Force -ErrorAction SilentlyContinue }
+            New-Item -ItemType Directory -Force "$dir\runtimes\win-x64\native" | Out-Null
+
+            Copy-Item 'publish_sc\DMaster.exe' $dir -Force
+            Get-ChildItem 'publish_sc' -Filter *.dll -File | ForEach-Object { Copy-Item $_.FullName $dir -Force }
+
+            $loader = Get-ChildItem 'publish_sc' -Recurse -Filter 'WebView2Loader.dll' -File | Select-Object -First 1
+            if ($loader) { Copy-Item $loader.FullName "$dir\runtimes\win-x64\native\" -Force }
+
+            Copy-Item 'browser-extension' "$dir\extension" -Recurse -Force
+          }
+
+          $notes = "DMaster $v`n`n- 自动更新：程序会从 GitHub Release 检查新版本，校验 SHA-256 后静默安装`n- 源码（MIT）：https://github.com/$repo`n`n详见仓库 README。"
+
+          [IO.File]::WriteAllText('setup_pkg\portable\说明.txt', ($notes -replace "`r?`n", "`r`n"), (New-Object Text.UTF8Encoding($false)))
+          Copy-Item 'setup_pkg\portable\说明.txt' 'setup_pkg\app\说明.txt' -Force
+
+          # tag / dispatch 版本可能和仓库里的 iss 不同，编之前改成实际版本
+          $iss = [IO.File]::ReadAllText('setup_pkg\DMaster.iss')
+          $iss = $iss -replace '#define AppVersion\s+"[^"]+"', "#define AppVersion     `"$v`""
+          [IO.File]::WriteAllText('setup_pkg\DMaster.iss', $iss, (New-Object Text.UTF8Encoding($false)))
+
+          $iscc = @(
+            'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
+            'C:\Program Files\Inno Setup 6\ISCC.exe'
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+
+          if (-not $iscc) { throw '找不到 ISCC.exe（Inno Setup 没装好）' }
+
+          New-Item -ItemType Directory -Force 'dist\setup' | Out-Null
+          & $iscc 'setup_pkg\DMaster.iss'
+          if ($LASTEXITCODE -ne 0) { throw 'ISCC 编译失败' }
+
+          $zip = "dist\setup\DMaster-$v-portable.zip"
+          if (Test-Path $zip) { Remove-Item $zip -Force }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path 'setup_pkg\portable'), $zip, [IO.Compression.CompressionLevel]::Optimal, $false)
+
+          $setup = "dist\setup\DMaster-Setup-$v.exe"
+          if (-not (Test-Path $setup)) { throw "找不到安装包 $setup" }
+
+          $sha = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          $size = (Get-Item $setup).Length
+
+          $manifest = [ordered]@{
+            version = $v
+            url     = "https://github.com/$repo/releases/download/$tag/DMaster-Setup-$v.exe"
+            sha256  = $sha
+            size    = $size
+            notes   = $notes
+          }
+
+          [IO.File]::WriteAllText('dist\setup\dmaster-update.json', (($manifest | ConvertTo-Json) -replace "`r?`n", "`n"), (New-Object Text.UTF8Encoding($false)))
+          [IO.File]::WriteAllText('dist\setup\release-notes.md', ($notes -replace "`r`n", "`n"), (New-Object Text.UTF8Encoding($false)))
+
+          Write-Output "setup=$setup"
+          Write-Output "zip=$zip"
+          Write-Output "sha256=$sha"
+
+      - name: Upload build artifact (non-tag)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: DMaster-${{ steps.ver.outputs.version }}-setup
+          path: |
+            dist/setup/DMaster-Setup-*.exe
+            dist/setup/DMaster-*-portable.zip
+            dist/setup/dmaster-update.json
+          retention-days: 14
+
+      - name: Publish GitHub Release (tag)
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: DMaster ${{ steps.ver.outputs.version }}
+          body_path: dist/setup/release-notes.md
+          files: |
+            dist/setup/DMaster-Setup-*.exe
+            dist/setup/DMaster-*-portable.zip
+            dist/setup/dmaster-update.json
+          fail_on_unmatched_files: true
