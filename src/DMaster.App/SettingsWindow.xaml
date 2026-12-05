@@ -369,6 +369,10 @@
                     </Grid>
                     <TextBlock x:Name="UpdateStatusText" FontSize="11" Foreground="{DynamicResource TextSub}"
                                Margin="0,6,0,0" TextWrapping="Wrap"/>
+                    <Button x:Name="UpdateNowBtn" Content="立即更新" Height="28" FontSize="12"
+                            Style="{StaticResource PrimaryButton}" Padding="16,0" Margin="0,8,0,0"
+                            HorizontalAlignment="Left" Visibility="Collapsed"
+                            Click="UpdateNow_Click"/>
                     <TextBlock FontSize="11" Foreground="{DynamicResource TextSub}" Margin="0,6,0,0" TextWrapping="Wrap"
                                Text="清单由发布脚本生成：version、安装包 url、sha256、notes。默认从 GitHub Release 的 dmaster-update.json 读取。"/>
                 </StackPanel>

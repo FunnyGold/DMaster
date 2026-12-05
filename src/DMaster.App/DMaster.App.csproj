@@ -30,7 +30,7 @@
     <RootNamespace>DMaster.App</RootNamespace>
     <Product>DMaster</Product>
     <AssemblyTitle>DMaster 下载器</AssemblyTitle>
-    <Version>1.47.3</Version>
+    <Version>1.48.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- exe 图标：资源管理器、任务栏、Alt-Tab 都读这里 -->
     <ApplicationIcon>Assets\DMaster.ico</ApplicationIcon>

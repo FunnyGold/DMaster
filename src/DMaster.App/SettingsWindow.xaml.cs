@@ -322,6 +322,8 @@ public partial class SettingsWindow : ChromeWindow
 
     private void FfmpegRecheck_Click(object sender, RoutedEventArgs e) => UpdateFfmpegStatus();
 
+    private UpdateInfo? _pendingUpdate;
+
     private async void UpdateCheck_Click(object sender, RoutedEventArgs e)
     {
         UpdateCheckBtn.IsEnabled = false;
@@ -338,9 +340,18 @@ public partial class SettingsWindow : ChromeWindow
                 return;
             }
 
-            UpdateStatusText.Text = info.Version > current
-                ? $"发现新版本 v{info.Version}（当前 {UpdateService.VersionText}）。"
-                : $"已是最新版本（{UpdateService.VersionText}）。";
+            if (info.Version > current)
+            {
+                _pendingUpdate = info;
+                UpdateStatusText.Text = $"发现新版本 v{info.Version}（当前 {UpdateService.VersionText}）。点「立即更新」下载安装。";
+                UpdateNowBtn.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                _pendingUpdate = null;
+                UpdateNowBtn.Visibility = Visibility.Collapsed;
+                UpdateStatusText.Text = $"已是最新版本（{UpdateService.VersionText}）。";
+            }
         }
         catch (Exception ex)
         {
@@ -350,6 +361,18 @@ public partial class SettingsWindow : ChromeWindow
         {
             UpdateCheckBtn.IsEnabled = true;
         }
+    }
+
+    private void UpdateNow_Click(object sender, RoutedEventArgs e)
+    {
+        var info = _pendingUpdate;
+        if (info == null) return;
+
+        var main = Owner as MainWindow ?? Application.Current.MainWindow as MainWindow;
+
+        // 设置窗是模态的，先关掉再弹更新窗，避免模态套模态
+        Close();
+        main?.ShowUpdateDialog(info);
     }
 
     private void OpenDataDir_Click(object sender, RoutedEventArgs e)

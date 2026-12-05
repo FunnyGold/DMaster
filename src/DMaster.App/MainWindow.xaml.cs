@@ -412,12 +412,7 @@ public partial class MainWindow : ChromeWindow
                 return;
             }
 
-            var notes = string.IsNullOrWhiteSpace(info.Notes) ? "点这条通知下载并安装。" : info.Notes;
-
-            NotificationHost.Show($"发现新版本 v{info.Version}", notes,
-                $"当前 {UpdateService.VersionText}，点击下载并安装。",
-                warning: false,
-                onClick: () => _ = InstallUpdateAsync(info));
+            ShowUpdateDialog(info);
         }
         catch (Exception ex)
         {
@@ -431,55 +426,31 @@ public partial class MainWindow : ChromeWindow
         }
     }
 
-    private async Task InstallUpdateAsync(UpdateInfo info)
+    /// <summary>弹出更新确认窗（下载/校验/安装都在窗里完成）。</summary>
+    public void ShowUpdateDialog(UpdateInfo info)
     {
-        if (_updateBusy) return;
-
-        _updateBusy = true;
-        var dest = Path.Combine(Path.GetTempPath(), "DMaster-update", $"DMaster-Setup-{info.Version}.exe");
-
-        try
-        {
-            NotificationHost.Show("正在下载更新", $"v{info.Version} · 下载完成后会校验 SHA-256。");
-
-            var ok = await UpdateChecker.DownloadAsync(info, dest);
-
-            if (!ok)
-            {
-                NotificationHost.Show("更新文件校验失败", "下载的安装包和清单里的 SHA-256 不一致，已放弃。", warning: true);
-                return;
-            }
-
-            if (!MessageWindow.Confirm(
-                    $"已下载并校验通过（v{info.Version}）。\n\n现在退出并安装？安装完成后会自动重新打开。",
-                    "安装更新", owner: this))
-                return;
-
-            var exe = Path.Combine(AppContext.BaseDirectory, "DMaster.exe");
-
-            var psi = new ProcessStartInfo("cmd.exe")
-            {
-                Arguments = $"/c start \"\" /wait \"{dest}\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS && start \"\" \"{exe}\"",
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                WindowStyle = ProcessWindowStyle.Hidden
-            };
-
-            Process.Start(psi);
-
-            _reallyExit = true;
-            Close();
-        }
-        catch (Exception ex)
-        {
-            NotificationHost.Show("更新失败", ex.Message, warning: true);
-        }
-        finally
-        {
-            _updateBusy = false;
-        }
+        var dialog = new UpdateWindow(info) { Owner = this };
+        dialog.ShowDialog();
     }
 
+    /// <summary>由更新窗调用：启动安装程序并退出，装完自动重开。</summary>
+    public void InstallUpdateAndRestart(string setupPath)
+    {
+        var exe = Path.Combine(AppContext.BaseDirectory, "DMaster.exe");
+
+        var psi = new ProcessStartInfo("cmd.exe")
+        {
+            Arguments = $"/c start \"\" /wait \"{setupPath}\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS && start \"\" \"{exe}\"",
+            CreateNoWindow = true,
+            UseShellExecute = false,
+            WindowStyle = ProcessWindowStyle.Hidden
+        };
+
+        Process.Start(psi);
+
+        _reallyExit = true;
+        Close();
+    }
     private void ShowFromTray()
     {
         if (!IsVisible) Show();
