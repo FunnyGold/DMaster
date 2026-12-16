@@ -28,4 +28,36 @@
     <SolidColorBrush x:Key="StatePaused" Color="#E69A23"/>
     <SolidColorBrush x:Key="StateIdle" Color="#8A94A6"/>
 
+    <!-- 瑞士纸张 · 浅色 token（新主窗与后续迁移页面用；旧键不动） -->
+    <SolidColorBrush x:Key="Swiss.Paper" Color="#F2EEE4"/>
+    <SolidColorBrush x:Key="Swiss.Surface" Color="#FBF8F1"/>
+    <SolidColorBrush x:Key="Swiss.SurfaceTint" Color="#E9ECF8"/>
+    <SolidColorBrush x:Key="Swiss.AccentSoft" Color="#E8EBFF"/>
+    <SolidColorBrush x:Key="Swiss.Rail" Color="#131312"/>
+    <SolidColorBrush x:Key="Swiss.Ink" Color="#151515"/>
+    <SolidColorBrush x:Key="Swiss.TextMuted" Color="#6D665D"/>
+    <SolidColorBrush x:Key="Swiss.Placeholder" Color="#787267"/>
+    <SolidColorBrush x:Key="Swiss.Hairline" Color="#D6CEC0"/>
+    <SolidColorBrush x:Key="Swiss.Frame" Color="#151515"/>
+    <SolidColorBrush x:Key="Swiss.RailText" Color="#F2EEE4"/>
+    <SolidColorBrush x:Key="Swiss.OnRail" Color="#D2CCBF"/>
+    <SolidColorBrush x:Key="Swiss.RailMuted" Color="#969085"/>
+    <SolidColorBrush x:Key="Swiss.RailLine" Color="#38352F"/>
+    <SolidColorBrush x:Key="Swiss.Accent" Color="#1E3EFF"/>
+    <SolidColorBrush x:Key="Swiss.AccentHover" Color="#1532E6"/>
+    <SolidColorBrush x:Key="Swiss.AccentPressed" Color="#0F27C4"/>
+    <SolidColorBrush x:Key="Swiss.OnAccent" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Swiss.Done" Color="#0C7C5B"/>
+    <SolidColorBrush x:Key="Swiss.Paused" Color="#9E5808"/>
+    <SolidColorBrush x:Key="Swiss.Failed" Color="#C6372C"/>
+    <SolidColorBrush x:Key="Swiss.Idle" Color="#6D665D"/>
+    <SolidColorBrush x:Key="Swiss.ProgressTrack" Color="#DCD4C6"/>
+    <SolidColorBrush x:Key="Swiss.RowHover" Color="#F4F0E6"/>
+    <SolidColorBrush x:Key="Swiss.SelectedHover" Color="#DDE3FF"/>
+    <SolidColorBrush x:Key="Swiss.DisabledBg" Color="#E4DFD4"/>
+    <SolidColorBrush x:Key="Swiss.DisabledText" Color="#8C877D"/>
+    <SolidColorBrush x:Key="Swiss.ControlHover" Color="#EAE5DA"/>
+    <SolidColorBrush x:Key="Swiss.ControlPressed" Color="#E4DED2"/>
+    <SolidColorBrush x:Key="Swiss.Focus" Color="#1E3EFF"/>
+
 </ResourceDictionary>

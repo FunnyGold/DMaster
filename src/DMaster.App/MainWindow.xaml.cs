@@ -16,7 +16,7 @@ using DMaster.Core;
 
 namespace DMaster.App;
 
-public partial class MainWindow : ChromeWindow
+public partial class MainWindow : SwissWindow
 {
     private readonly TaskManager _manager;
     private readonly AppSettings _settings;
@@ -184,6 +184,7 @@ public partial class MainWindow : ChromeWindow
         _doneTimer.Tick += (_, _) => FlushDoneBatch();
 
         Loaded += OnLoaded;
+        SizeChanged += (_, _) => ApplyResponsiveLayout();
         UpdateAll();
     }
 
@@ -531,6 +532,37 @@ public partial class MainWindow : ChromeWindow
         UpdateStatus();
     }
 
+    /// <summary>瑞士纸张主窗的宽度断点：只调整字号、搜索框宽度与状态块显隐，不删功能入口。</summary>
+    private void ApplyResponsiveLayout()
+    {
+        if (SummaryBlock is null || TitleDivider is null || SearchFrame is null || PageTitleText is null) return;
+
+        var width = ActualWidth;
+        if (width <= 0) return;
+
+        if (width < 1120)
+        {
+            PageTitleText.FontSize = 34;
+            SummaryBlock.Visibility = Visibility.Collapsed;
+            TitleDivider.Visibility = Visibility.Collapsed;
+            SearchFrame.Width = 260;
+        }
+        else if (width < 1280)
+        {
+            PageTitleText.FontSize = 40;
+            SummaryBlock.Visibility = Visibility.Visible;
+            TitleDivider.Visibility = Visibility.Visible;
+            SearchFrame.Width = 296;
+        }
+        else
+        {
+            PageTitleText.FontSize = 46;
+            SummaryBlock.Visibility = Visibility.Visible;
+            TitleDivider.Visibility = Visibility.Visible;
+            SearchFrame.Width = 322;
+        }
+    }
+
     private void UpdateStatus()
     {
         var tasks = _manager.Tasks;
@@ -566,7 +598,10 @@ public partial class MainWindow : ChromeWindow
         var speedText = speed > 0 ? $"{DownloadTask.FormatBytes((long)speed)}/s" : "";
 
         TotalSpeedText.Text = speedText.Length > 0 ? $"↓ {speedText}" : "";
-        SidebarSpeed.Text = speedText.Length > 0 ? speedText : "—";
+        var speedParts = speedText.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        SidebarSpeed.Text = speedParts.Length > 0 ? speedParts[0] : "—";
+        SidebarSpeedUnit.Text = speedParts.Length > 1 ? speedParts[1] : "MB/s";
+        SummaryText.Text = $"{active} 个进行中  /  {tasks.Count} 个任务";
 
         CaptureText.Text = _bridge.Running
             ? $"● 接管 {_bridge.Port}"

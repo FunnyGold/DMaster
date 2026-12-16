@@ -1,409 +1,386 @@
-<local:ChromeWindow x:Class="DMaster.App.MainWindow"
+<local:SwissWindow x:Class="DMaster.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:DMaster.App"
-        Title="DMaster 下载器" Height="680" Width="1180" MinHeight="480" MinWidth="1000"
-        WindowStartupLocation="CenterScreen" Background="{DynamicResource PageBg}"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="DMaster 下载器" Width="1360" Height="840" MinWidth="1000" MinHeight="480"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource Swiss.Paper}"
+        Foreground="{DynamicResource Swiss.Ink}"
+        FontFamily="Segoe UI Variable Text, Microsoft YaHei UI, Microsoft YaHei"
         AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop"
-        PreviewKeyDown="Window_PreviewKeyDown"
-        Closing="Window_Closing">
+        PreviewKeyDown="Window_PreviewKeyDown" Closing="Window_Closing">
+
+    <Window.Resources>
+        <local:SwissStateBrushConverter x:Key="SwissStateBrush"/>
+    </Window.Resources>
 
     <Window.TaskbarItemInfo>
         <TaskbarItemInfo x:Name="Taskbar"/>
     </Window.TaskbarItemInfo>
 
-    <Grid Margin="14">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
 
-        <!-- 标题栏 -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="2,0,0,12">
-            <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource Accent}">
-                <TextBlock Text="↓" Foreground="White" FontSize="18" FontWeight="Bold"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
-            </Border>
-            <TextBlock Text="DMaster" FontSize="19" FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextMain}" Margin="10,0,0,0" VerticalAlignment="Center"/>
-            <TextBlock Text="多线程 · 断点续传" FontSize="12" Foreground="{DynamicResource TextSub}"
-                       Margin="10,5,0,0" VerticalAlignment="Center"/>
-            <TextBlock x:Name="VersionText" FontSize="11" Foreground="{DynamicResource TextSub}"
-                       Margin="14,6,0,0" VerticalAlignment="Center"/>
-        </StackPanel>
+        <!-- ================= 左侧索引栏（墨色） ================= -->
+        <Border Grid.Column="0" Background="{DynamicResource Swiss.Rail}">
+            <Grid Margin="16,24,16,18">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
-        <!-- 工具栏 -->
-        <Grid Grid.Row="1" Margin="0,0,0,8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-
-            <StackPanel Orientation="Horizontal">
-                <Button x:Name="NewBtn" Content="新建任务" Style="{StaticResource ToolButton}" Click="NewTask_Click"/>
-        <Button x:Name="TorrentBtn" Content="BT下载" Style="{StaticResource ToolButton}" Click="BtAdd_Click"/>
-                <Button x:Name="StartBtn" Content="开始" Style="{StaticResource ToolButton}" Click="Start_Click"/>
-                <Button x:Name="PauseBtn" Content="暂停" Style="{StaticResource ToolButton}" Click="Pause_Click"/>
-                <Button x:Name="RemoveBtn" Content="删除" Style="{StaticResource ToolButton}" Click="Remove_Click"/>
-                <Button x:Name="OpenFolderBtn" Content="打开文件夹" Style="{StaticResource ToolButton}" Click="OpenFolder_Click"/>
-                <Button x:Name="StartAllBtn" Content="全部开始" Style="{StaticResource ToolButton}" Click="StartAll_Click"/>
-                <Button x:Name="PauseAllBtn" Content="全部暂停" Style="{StaticResource ToolButton}" Click="PauseAll_Click"/>
-                <Button x:Name="MediaBtn" Content="媒体嗅探" Style="{StaticResource ToolButton}" Click="Media_Click"/>
-                <Button x:Name="SettingsBtn" Content="设置" Style="{StaticResource ToolButton}" Click="Settings_Click"/>
-            </StackPanel>
-
-            <!-- 搜索与筛选 -->
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <Grid Width="190">
-                    <TextBox x:Name="SearchBox" Style="{StaticResource RoundedTextBox}" Height="30"
-                             TextChanged="SearchBox_TextChanged" KeyDown="SearchBox_KeyDown"
-                             ToolTip="按文件名、链接或错误信息搜索（Ctrl+F）"/>
-                    <TextBlock x:Name="SearchHint" Text="搜索任务…" FontSize="13"
-                               Foreground="{DynamicResource TextSub}" Margin="11,0,0,0"
-                               VerticalAlignment="Center" IsHitTestVisible="False"/>
-                </Grid>
-            </StackPanel>
-        </Grid>
-
-        <!-- 左侧导航 + 任务列表 -->
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="176"/>
-                <ColumnDefinition Width="12"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-
-            <Border Grid.Column="0" Background="{DynamicResource CardBg}" CornerRadius="10" Padding="6,8">
-                <DockPanel>
-                    <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0"
-                            BorderBrush="{DynamicResource LineColor}" Padding="11,10,11,2" Margin="0,6,0,0">
-                        <StackPanel>
-                            <TextBlock Text="总速度" FontSize="11" Foreground="{DynamicResource TextSub}"/>
-                            <TextBlock x:Name="SidebarSpeed" Text="—" FontSize="16" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource Accent}" Margin="0,2,0,0"/>
+                <StackPanel Grid.Row="0" Margin="8,0,8,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Width="36" Height="36" Background="{DynamicResource Swiss.Accent}" CornerRadius="0">
+                            <Path Data="M18,8 L18,24 M12,18 L18,24 L24,18" Stroke="{DynamicResource Swiss.OnAccent}"
+                                  StrokeThickness="2.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="12,1,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="DMaster" FontFamily="Bahnschrift, Segoe UI, Microsoft YaHei UI" FontSize="22" FontWeight="Bold"
+                                       Foreground="{DynamicResource Swiss.RailText}"/>
+                            <TextBlock Text="DOWNLOAD DESK / 01" FontFamily="Cascadia Mono, Consolas" FontSize="9"
+                                       Foreground="{DynamicResource Swiss.RailMuted}" Margin="1,1,0,0"/>
                         </StackPanel>
-                    </Border>
-                    <ListBox x:Name="FilterList" Background="Transparent" BorderThickness="0"
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource Swiss.RailLine}" Margin="0,18,0,0"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="1" Text="队列 / QUEUE" FontFamily="Cascadia Mono, Consolas" FontSize="10" FontWeight="SemiBold"
+                           Foreground="{DynamicResource Swiss.RailMuted}" Margin="8,16,0,0"/>
+
+                <ListBox x:Name="FilterList" Grid.Row="2" Margin="0,10,0,0" Background="Transparent" BorderThickness="0"
+                         Foreground="{DynamicResource Swiss.OnRail}" ItemContainerStyle="{StaticResource Swiss.NavItemStyle}"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          SelectionChanged="FilterList_SelectionChanged">
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Cursor" Value="Hand"/>
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="Bg" CornerRadius="7" Padding="11,9" Margin="0,1"
-                                                Background="Transparent">
-                                            <ContentPresenter/>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bg" Property="Background"
-                                                        Value="{DynamicResource SoftBg}"/>
-                                            </Trigger>
-                                            <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Bg" Property="Background"
-                                                        Value="{DynamicResource RowSelected}"/>
-                                                <Setter Property="TextElement.Foreground"
-                                                        Value="{DynamicResource TextMain}"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding Name}" FontSize="13"
-                                           Foreground="{DynamicResource TextMain}"
-                                           VerticalAlignment="Center"/>
-                                <TextBlock Grid.Column="1" Text="{Binding CountText}" FontSize="12"
-                                           Foreground="{DynamicResource TextSub}"
-                                           VerticalAlignment="Center" Margin="6,0,0,0"/>
-                            </Grid>
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="13.5"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type ListBoxItem}}}"/>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-                </DockPanel>
-            </Border>
 
-            <Grid x:Name="RightPane" Grid.Column="2">
+                <StackPanel Grid.Row="3" Margin="8,0,8,0">
+                    <Border Height="1" Background="{DynamicResource Swiss.RailLine}" Margin="0,0,0,16"/>
+                    <TextBlock Text="实时带宽 / LIVE" FontFamily="Cascadia Mono, Consolas" FontSize="9.5"
+                               Foreground="{DynamicResource Swiss.RailMuted}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
+                        <TextBlock x:Name="SidebarSpeed" Text="—" FontFamily="Bahnschrift, Segoe UI, Microsoft YaHei UI"
+                                   FontSize="56" FontWeight="Bold" Foreground="{DynamicResource Swiss.RailText}"/>
+                        <TextBlock x:Name="SidebarSpeedUnit" Text="MB/s" FontFamily="Cascadia Mono, Consolas" FontSize="11"
+                                   Foreground="{DynamicResource Swiss.OnRail}" VerticalAlignment="Bottom" Margin="6,0,0,12"/>
+                    </StackPanel>
+                    <Border Height="3" Background="{DynamicResource Swiss.Accent}" Margin="0,4,0,14"/>
+                    <TextBlock x:Name="VersionText" FontFamily="Cascadia Mono, Consolas" FontSize="10"
+                               Foreground="{DynamicResource Swiss.RailMuted}" Margin="0,0,0,8"/>
+                    <Button x:Name="SettingsBtn" Style="{StaticResource Swiss.RailButton}" Click="Settings_Click"
+                            AutomationProperties.Name="设置" Height="38" Padding="12,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="设置" FontSize="12.5" Foreground="{DynamicResource Swiss.OnRail}"/>
+                            <TextBlock Grid.Column="1" Text="Ctrl+," FontFamily="Cascadia Mono, Consolas" FontSize="10"
+                                       Foreground="{DynamicResource Swiss.RailMuted}" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================= 主区 ================= -->
+        <Grid Grid.Column="1" Background="{DynamicResource Swiss.Paper}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="126"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 报头 -->
+            <Grid Grid.Row="0">
+                <Border Background="Transparent" Margin="0,0,0,0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown"/>
+                <Grid Margin="44,0,40,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="44"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <TextBlock Text="TRANSFER DESK   /   QUEUE 01" FontFamily="Cascadia Mono, Consolas" FontSize="9.5"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource Swiss.TextMuted}"
+                                   VerticalAlignment="Center" Margin="0,10,0,0" IsHitTestVisible="False"/>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,0,0">
+                            <Button Style="{StaticResource Swiss.GhostButton}" Click="Min_Click" Width="36" Height="28" Padding="0"
+                                    Foreground="{DynamicResource Swiss.TextMuted}" AutomationProperties.Name="最小化"
+                                    shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                                <Path Data="M0,0 L12,0" Stroke="{DynamicResource Swiss.TextMuted}" StrokeThickness="1.4" SnapsToDevicePixels="True"/>
+                            </Button>
+                            <Button Style="{StaticResource Swiss.GhostButton}" Click="Max_Click" Width="36" Height="28" Padding="0"
+                                    Foreground="{DynamicResource Swiss.TextMuted}" AutomationProperties.Name="最大化"
+                                    shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                                <Rectangle Width="10" Height="10" Stroke="{DynamicResource Swiss.TextMuted}" StrokeThickness="1.4"/>
+                            </Button>
+                            <Button Style="{StaticResource Swiss.GhostButton}" Click="Close_Click" Width="36" Height="28" Padding="0"
+                                    Foreground="{DynamicResource Swiss.TextMuted}" AutomationProperties.Name="关闭"
+                                    shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                                <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{DynamicResource Swiss.TextMuted}" StrokeThickness="1.4"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Grid.Row="1" Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Top" IsHitTestVisible="False">
+                            <TextBlock x:Name="PageTitleText" Text="下载队列" FontFamily="Microsoft YaHei UI" FontSize="46"
+                                       FontWeight="Bold" Foreground="{DynamicResource Swiss.Ink}" Margin="0,-5,0,0"/>
+                            <Border x:Name="TitleDivider" Width="1" Height="46" Background="{DynamicResource Swiss.Frame}"
+                                    Margin="22,1,0,0" VerticalAlignment="Top"/>
+                            <StackPanel x:Name="SummaryBlock" Margin="20,1,0,0" VerticalAlignment="Top">
+                                <TextBlock Text="QUEUE STATUS" FontFamily="Cascadia Mono, Consolas" FontSize="9.5"
+                                           FontWeight="SemiBold" Foreground="{DynamicResource Swiss.TextMuted}"/>
+                                <TextBlock x:Name="SummaryText" Text="0 个进行中  /  0 个任务" FontSize="17" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource Swiss.Ink}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,-3,0,0">
+                            <Button x:Name="MediaBtn" Content="媒体嗅探" Style="{StaticResource Swiss.GhostButton}"
+                                    Click="Media_Click" Height="42" Padding="8,0" FontWeight="SemiBold"
+                                    AutomationProperties.Name="媒体嗅探"/>
+                            <Border x:Name="SearchFrame" Width="322" Height="42" Margin="12,0,0,0"
+                                    Background="{DynamicResource Swiss.Surface}" BorderBrush="{DynamicResource Swiss.Frame}"
+                                    BorderThickness="1.5" SnapsToDevicePixels="True">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Grid.Column="0">
+                                        <TextBox x:Name="SearchBox" Style="{StaticResource Swiss.SearchBox}" Height="38"
+                                                 Margin="14,0,8,0" TextChanged="SearchBox_TextChanged" KeyDown="SearchBox_KeyDown"
+                                                 ToolTip="按文件名、链接或错误信息搜索（Ctrl+F）" AutomationProperties.Name="搜索任务"/>
+                                        <TextBlock x:Name="SearchHint" Text="搜索文件名 / 链接 / 错误" FontSize="12.5"
+                                                   Foreground="{DynamicResource Swiss.Placeholder}" Margin="14,0,8,0"
+                                                   VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                    </Grid>
+                                    <Border Grid.Column="1" Width="42" Background="{DynamicResource Swiss.Accent}">
+                                        <Grid Width="18" Height="18">
+                                            <Ellipse Width="11" Height="11" Stroke="{DynamicResource Swiss.OnAccent}" StrokeThickness="1.7"
+                                                     HorizontalAlignment="Left" VerticalAlignment="Top" Margin="1,1,0,0"/>
+                                            <Path Data="M11,11 L16,16" Stroke="{DynamicResource Swiss.OnAccent}" StrokeThickness="1.7"
+                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+                <Border Height="2" Background="{DynamicResource Swiss.Frame}" VerticalAlignment="Bottom" Margin="44,0,40,0"/>
+            </Grid>
+
+            <!-- 工具条 -->
+            <Grid Grid.Row="1" Margin="44,18,40,18">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="NewBtn" Content="＋ 新建任务" Style="{StaticResource Swiss.PrimaryButton}" Click="NewTask_Click" MinWidth="132"/>
+                    <Button x:Name="TorrentBtn" Content="BT 下载" Style="{StaticResource Swiss.SecondaryButton}" Click="BtAdd_Click"
+                            MinWidth="110" Margin="10,0,0,0"/>
+                    <Border Width="1" Background="{DynamicResource Swiss.Frame}" Margin="16,4,12,4"/>
+                    <Button x:Name="StartBtn" Content="开始" Style="{StaticResource Swiss.GhostButton}" Click="Start_Click" Padding="10,0"/>
+                    <Button x:Name="PauseBtn" Content="暂停" Style="{StaticResource Swiss.GhostButton}" Click="Pause_Click" Padding="10,0"/>
+                    <Button x:Name="RemoveBtn" Content="删除" Style="{StaticResource Swiss.GhostButton}" Click="Remove_Click" Padding="10,0"/>
+                    <Button x:Name="OpenFolderBtn" Content="打开文件夹" Style="{StaticResource Swiss.GhostButton}" Click="OpenFolder_Click" Padding="10,0"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="StartAllBtn" Content="全部开始" Style="{StaticResource Swiss.BulkButton}" Click="StartAll_Click"/>
+                    <Button x:Name="PauseAllBtn" Content="全部暂停" Style="{StaticResource Swiss.BulkButton}" Click="PauseAll_Click" Margin="6,0,0,0"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- 任务表 + BT 对等连接抽屉 -->
+            <Grid x:Name="RightPane" Grid.Row="2" Margin="44,0,40,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" MinHeight="120"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition x:Name="PeersRow" Height="0"/>
                 </Grid.RowDefinitions>
 
-                <Border Background="{DynamicResource CardBg}" CornerRadius="10" ClipToBounds="True">
-                <Grid>
-                <DataGrid x:Name="TaskGrid"
-                          AutoGenerateColumns="False" IsReadOnly="True"
-                          SelectionMode="Extended" SelectionUnit="FullRow"
-                          HeadersVisibility="Column" GridLinesVisibility="None"
-                          Background="Transparent" BorderThickness="0" RowHeight="58"
-                          CanUserAddRows="False" CanUserDeleteRows="False" CanUserResizeRows="False"
-                          CanUserSortColumns="True" EnableRowVirtualization="True"
-                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                          MouseDoubleClick="TaskGrid_MouseDoubleClick"
-                          PreviewMouseRightButtonDown="TaskGrid_PreviewMouseRightButtonDown"
-                          SelectionChanged="TaskGrid_SelectionChanged">
-                    <DataGrid.ContextMenu>
-                        <ContextMenu>
-                            <MenuItem Header="开始 / 继续" Click="MenuStart_Click"/>
-                            <MenuItem Header="单线程重新下载" Click="MenuRetrySingle_Click"
-                                      ToolTip="线程数改成 1 再下——对方限速、拒绝多连接的站用得上"/>
-                            <MenuItem Header="重新下载（从头）" Click="MenuRestart_Click"
-                                      ToolTip="清掉已下载的部分，从 0 开始重新下"/>
-                            <MenuItem Header="暂停" Click="MenuPause_Click"/>
-                            <MenuItem Header="上传限速">
-                                <MenuItem Header="不限速（跟全局）" Tag="0" Click="MenuUploadLimit_Click"/>
-                                <MenuItem Header="50 KB/s" Tag="50" Click="MenuUploadLimit_Click"/>
-                                <MenuItem Header="100 KB/s" Tag="100" Click="MenuUploadLimit_Click"/>
-                                <MenuItem Header="200 KB/s" Tag="200" Click="MenuUploadLimit_Click"/>
-                                <MenuItem Header="500 KB/s" Tag="500" Click="MenuUploadLimit_Click"/>
-                                <MenuItem Header="1 MB/s" Tag="1024" Click="MenuUploadLimit_Click"/>
-                            </MenuItem>
-                            <Separator/>
-                            <MenuItem Header="队列上移" Click="MenuMoveUp_Click"
-                                      ToolTip="在待下载 / 排队中的任务里往前挪一位"/>
-                            <MenuItem Header="队列下移" Click="MenuMoveDown_Click"/>
-                            <MenuItem Header="排到最前面" Click="MenuMoveTop_Click"
-                                      ToolTip="下一个开始下载的就是它"/>
-                            <MenuItem Header="清空队列" Click="MenuClearQueue_Click"
-                                      ToolTip="把「待下载」和「排队中」的任务全部移除（已下载的文件不动）"/>
-                            <Separator/>
-                            <MenuItem Header="打开文件" Click="MenuOpenFile_Click"/>
-                            <MenuItem Header="打开所在文件夹" Click="MenuOpenFolder_Click"/>
-                            <MenuItem Header="复制下载地址" Click="MenuCopyUrl_Click"/>
-                            <MenuItem Header="设置分组…" Click="MenuSetGroup_Click"/>
-                        <MenuItem Header="选择文件…" Click="MenuPickFiles_Click"
-                                  ToolTip="多文件种子：重新勾选要下载的文件"/>
+                <Border Grid.Row="0" Background="{DynamicResource Swiss.Surface}"
+                        BorderBrush="{DynamicResource Swiss.Frame}" BorderThickness="1.5" SnapsToDevicePixels="True">
+                    <Grid>
+                        <DataGrid x:Name="TaskGrid" Style="{StaticResource Swiss.TaskGrid}"
+                                  RowHeight="78" HeadersVisibility="Column" GridLinesVisibility="None"
+                                  RowStyle="{StaticResource Swiss.TaskRow}" CellStyle="{StaticResource Swiss.TaskCell}"
+                                  ColumnHeaderStyle="{StaticResource Swiss.TaskHeader}"
+                                  SelectionChanged="TaskGrid_SelectionChanged"
+                                  MouseDoubleClick="TaskGrid_MouseDoubleClick"
+                                  PreviewMouseRightButtonDown="TaskGrid_PreviewMouseRightButtonDown">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="开始 / 继续" Click="MenuStart_Click"/>
+                                    <MenuItem Header="单线程重新下载" Click="MenuRetrySingle_Click"
+                                              ToolTip="线程数改成 1 再下——对方限速、拒绝多连接的站用得上"/>
+                                    <MenuItem Header="重新下载（从头）" Click="MenuRestart_Click"
+                                              ToolTip="清掉已下载的部分，从 0 开始重新下"/>
+                                    <MenuItem Header="暂停" Click="MenuPause_Click"/>
+                                    <MenuItem Header="上传限速">
+                                        <MenuItem Header="不限速（跟全局）" Tag="0" Click="MenuUploadLimit_Click"/>
+                                        <MenuItem Header="50 KB/s" Tag="50" Click="MenuUploadLimit_Click"/>
+                                        <MenuItem Header="100 KB/s" Tag="100" Click="MenuUploadLimit_Click"/>
+                                        <MenuItem Header="200 KB/s" Tag="200" Click="MenuUploadLimit_Click"/>
+                                        <MenuItem Header="500 KB/s" Tag="500" Click="MenuUploadLimit_Click"/>
+                                        <MenuItem Header="1 MB/s" Tag="1024" Click="MenuUploadLimit_Click"/>
+                                    </MenuItem>
+                                    <Separator/>
+                                    <MenuItem Header="队列上移" Click="MenuMoveUp_Click"
+                                              ToolTip="在待下载 / 排队中的任务里往前挪一位"/>
+                                    <MenuItem Header="队列下移" Click="MenuMoveDown_Click"/>
+                                    <MenuItem Header="排到最前面" Click="MenuMoveTop_Click"
+                                              ToolTip="下一个开始下载的就是它"/>
+                                    <MenuItem Header="清空队列" Click="MenuClearQueue_Click"
+                                              ToolTip="把「待下载」和「排队中」的任务全部移除（已下载的文件不动）"/>
+                                    <Separator/>
+                                    <MenuItem Header="打开文件" Click="MenuOpenFile_Click"/>
+                                    <MenuItem Header="打开所在文件夹" Click="MenuOpenFolder_Click"/>
+                                    <MenuItem Header="复制下载地址" Click="MenuCopyUrl_Click"/>
+                                    <MenuItem Header="设置分组…" Click="MenuSetGroup_Click"/>
+                                    <MenuItem Header="选择文件…" Click="MenuPickFiles_Click"
+                                              ToolTip="多文件种子：重新勾选要下载的文件"/>
+                                    <Separator/>
+                                    <MenuItem Header="删除任务（保留文件）" Click="MenuRemove_Click"/>
+                                    <MenuItem Header="删除任务和文件" Click="MenuRemoveFiles_Click"/>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="任务 / 来源" Width="*" MinWidth="220" SortMemberPath="FileName">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding FileName}" FontSize="14.5" FontWeight="Bold"
+                                                           Foreground="{DynamicResource Swiss.Ink}" TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Url}"/>
+                                                <TextBlock Text="{Binding SubText}" FontSize="10.8" Foreground="{DynamicResource Swiss.TextMuted}"
+                                                           TextTrimming="CharacterEllipsis" Margin="0,4,0,0" ToolTip="{Binding Url}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
 
-                            <Separator/>
-                            <MenuItem Header="删除任务（保留文件）" Click="MenuRemove_Click"/>
-                            <MenuItem Header="删除任务和文件" Click="MenuRemoveFiles_Click"/>
-                        </ContextMenu>
-                    </DataGrid.ContextMenu>
+                                <DataGridTemplateColumn Header="进度" Width="200" SortMemberPath="Progress">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                                                <ProgressBar Style="{StaticResource Swiss.TaskProgress}" Height="6" Width="140"
+                                                             Minimum="0" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
+                                                             Foreground="{Binding State, Converter={StaticResource SwissStateBrush}}"
+                                                             VerticalAlignment="Center" ToolTip="{Binding Notice}"/>
+                                                <TextBlock Text="{Binding PercentText}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5"
+                                                           FontWeight="Medium" Foreground="{DynamicResource Swiss.Ink}"
+                                                           Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
 
-                    <DataGrid.ColumnHeaderStyle>
-                        <Style TargetType="DataGridColumnHeader">
-                            <Setter Property="Background" Value="Transparent"/>
-                            <Setter Property="BorderThickness" Value="0,0,0,1"/>
-                            <Setter Property="BorderBrush" Value="{DynamicResource LineColor}"/>
-                            <Setter Property="Height" Value="40"/>
-                            <Setter Property="Padding" Value="14,0"/>
-                            <Setter Property="FontSize" Value="12"/>
-                            <Setter Property="Foreground" Value="{DynamicResource TextSub}"/>
-                            <Setter Property="HorizontalContentAlignment" Value="Left"/>
-                            <Setter Property="VerticalContentAlignment" Value="Center"/>
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="DataGridColumnHeader">
-                                        <Border Background="{TemplateBinding Background}"
-                                                BorderBrush="{TemplateBinding BorderBrush}"
-                                                BorderThickness="{TemplateBinding BorderThickness}"
-                                                Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter VerticalAlignment="Center"/>
-                                        </Border>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </DataGrid.ColumnHeaderStyle>
+                                <DataGridTemplateColumn Header="速度" Width="103" SortMemberPath="Speed">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding SpeedText}" FontFamily="Cascadia Mono, Consolas" FontSize="12.5"
+                                                       FontWeight="Medium" Foreground="{DynamicResource Swiss.Ink}"
+                                                       Margin="14,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
 
-                    <DataGrid.RowStyle>
-                        <Style TargetType="DataGridRow">
-                            <Setter Property="Background" Value="Transparent"/>
-                            <Style.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource RowHover}"/>
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </DataGrid.RowStyle>
+                                <DataGridTemplateColumn Header="剩余" Width="68" CanUserSort="False">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding EtaText}" FontFamily="Cascadia Mono, Consolas" FontSize="12"
+                                                       Foreground="{DynamicResource Swiss.TextMuted}" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
 
-                    <DataGrid.CellStyle>
-                        <Style TargetType="DataGridCell">
-                            <Setter Property="Background" Value="Transparent"/>
-                            <Setter Property="BorderThickness" Value="0"/>
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="DataGridCell">
-                                        <Border Background="{TemplateBinding Background}"
-                                                BorderThickness="0" Padding="0">
-                                            <ContentPresenter VerticalAlignment="Center"/>
-                                        </Border>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                            <Style.Triggers>
-                                <Trigger Property="IsSelected" Value="True">
-                                    <Setter Property="Background" Value="{DynamicResource RowSelected}"/>
-                                </Trigger>
-                            </Style.Triggers>
-                        </Style>
-                    </DataGrid.CellStyle>
+                                <DataGridTemplateColumn Header="状态" Width="84" SortMemberPath="State">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                                                <Ellipse Width="6" Height="6" Fill="{Binding State, Converter={StaticResource SwissStateBrush}}"
+                                                         VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding StateText}" FontSize="12" FontWeight="Bold"
+                                                           Foreground="{Binding State, Converter={StaticResource SwissStateBrush}}"
+                                                           Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="{Binding Notice}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
 
-                    <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="文件名" Width="*" MinWidth="200" SortMemberPath="FileName">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <StackPanel Margin="14,0,8,0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding FileName}" FontSize="13"
-                                                   Foreground="{DynamicResource TextMain}"
-                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Url}"/>
-                                        <TextBlock Text="{Binding SubText}" FontSize="11"
-                                                   Foreground="{DynamicResource TextSub}"
-                                                   TextTrimming="CharacterEllipsis" Margin="0,3,0,0"
-                                                   ToolTip="{Binding Url}"/>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
+                        <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock x:Name="EmptyTitle" Text="还没有下载任务" FontSize="17" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource Swiss.TextMuted}" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="EmptySub" Text="在上面粘贴链接，或把链接 / .txt 列表文件拖进这个窗口" FontSize="11.5"
+                                       Foreground="{DynamicResource Swiss.TextMuted}" Margin="0,8,0,0" HorizontalAlignment="Center"
+                                       TextWrapping="Wrap" TextAlignment="Center" MaxWidth="440" Opacity="0.85"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
 
-                        <DataGridTemplateColumn Header="进度" Width="220" SortMemberPath="Progress">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <Grid VerticalAlignment="Center" Margin="14,0,10,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="150"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <ProgressBar Grid.Column="0" Style="{StaticResource FlatProgress}"
-                                                     Maximum="1" Value="{Binding Progress, Mode=OneWay}"
-                                                     VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding PercentText}" FontSize="12"
-                                                   Foreground="{DynamicResource TextSub}" Margin="10,0,0,0"
-                                                   VerticalAlignment="Center"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-
-                        <DataGridTextColumn Header="大小" Width="100" Binding="{Binding SizeText}" SortMemberPath="TotalBytes">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="FontSize" Value="12"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource TextMain}"/>
-                                    <Setter Property="VerticalAlignment" Value="Center"/>
-                                    <Setter Property="Margin" Value="14,0"/>
-                                </Style>
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-
-                        <DataGridTextColumn Header="速度" Width="100" Binding="{Binding SpeedText}" SortMemberPath="Speed">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="FontSize" Value="12"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource TextSub}"/>
-                                    <Setter Property="VerticalAlignment" Value="Center"/>
-                                    <Setter Property="Margin" Value="14,0"/>
-                                </Style>
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-
-                        <DataGridTextColumn Header="剩余" Width="90" Binding="{Binding EtaText}" CanUserSort="False">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="FontSize" Value="12"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource TextSub}"/>
-                                    <Setter Property="VerticalAlignment" Value="Center"/>
-                                    <Setter Property="Margin" Value="14,0"/>
-                                </Style>
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-
-                        <DataGridTextColumn Header="健康" Width="76" Binding="{Binding HealthText}" SortMemberPath="Seeders">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="FontSize" Value="12"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource TextSub}"/>
-                                    <Setter Property="VerticalAlignment" Value="Center"/>
-                                    <Setter Property="Margin" Value="14,0"/>
-                                    <Setter Property="ToolTip" Value="做种数 / 下载者数（来自 tracker，约 5 分钟刷新）"/>
-                                </Style>
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-
-                        <DataGridTemplateColumn Header="状态" Width="90" SortMemberPath="State">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding StateText}" FontSize="12"
-                                               Foreground="{Binding State, Converter={StaticResource StateBrush}}"
-                                               VerticalAlignment="Center" Margin="14,0"
-                                               ToolTip="{Binding Notice}"/>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-
-                        <DataGridTextColumn Header="线程" Width="72" SortMemberPath="Threads"
-                                            Binding="{Binding ThreadsText}">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="FontSize" Value="12"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource TextSub}"/>
-                                    <Setter Property="VerticalAlignment" Value="Center"/>
-                                    <Setter Property="Margin" Value="14,0"/>
-                                </Style>
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-                    </DataGrid.Columns>
-                </DataGrid>
-
-                <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center"
-                            IsHitTestVisible="False">
-                    <TextBlock x:Name="EmptyTitle" Text="还没有下载任务" FontSize="15" Foreground="{DynamicResource TextSub}"
-                               HorizontalAlignment="Center" Opacity="0.75"/>
-                    <TextBlock x:Name="EmptySub" Text="在上面粘贴链接，或把链接 / .txt 列表文件拖进这个窗口" FontSize="12"
-                               Foreground="{DynamicResource TextSub}" Margin="0,8,0,0"
-                               HorizontalAlignment="Center" Opacity="0.6"/>
-                </StackPanel>
-            </Grid>
-            </Border>
-
-                <!-- 分隔条：拖动调整连接面板高度 -->
                 <GridSplitter x:Name="PeersSplitter" Grid.Row="1" Height="8" HorizontalAlignment="Stretch"
-                              VerticalAlignment="Center" Background="Transparent"
-                              ShowsPreview="False" ResizeDirection="Rows"
-                              ResizeBehavior="PreviousAndNext" Cursor="SizeNS"
-                              Visibility="Collapsed"
-                              DragCompleted="PeersSplitter_DragCompleted"/>
+                              VerticalAlignment="Center" Background="Transparent" ShowsPreview="False"
+                              ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Cursor="SizeNS"
+                              Visibility="Collapsed" DragCompleted="PeersSplitter_DragCompleted"/>
 
-                <!-- BT 任务连接面板：选中任务时自动出现 -->
-                <Border x:Name="PeersCard" Grid.Row="2" Margin="0,4,0,0"
-                        Visibility="Collapsed" Background="{DynamicResource CardBg}"
-                        CornerRadius="10" ClipToBounds="True">
-                    <local:PeersPanel x:Name="PeersPanel" Margin="14,12,14,12"/>
+                <Border x:Name="PeersCard" Grid.Row="2" Margin="0,4,0,0" Visibility="Collapsed"
+                        Background="{DynamicResource Swiss.SurfaceTint}" BorderBrush="{DynamicResource Swiss.Frame}"
+                        BorderThickness="1.5" ClipToBounds="True">
+                    <local:PeersPanel x:Name="PeersPanel" Margin="18,10,18,10"/>
                 </Border>
             </Grid>
-        </Grid>
 
-        <!-- 状态栏 -->
-        <Grid Grid.Row="3" Margin="4,8,4,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource TextSub}"
-                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-            <TextBlock x:Name="DiskUsageText" Grid.Column="1" FontSize="12" Margin="0,0,16,0"
-                       Foreground="{DynamicResource TextSub}" VerticalAlignment="Center"
-                       ToolTip="下载目录已占用空间 / 所在磁盘剩余空间"/>
-            <TextBlock x:Name="CaptureText" Grid.Column="2" FontSize="12" Margin="0,0,16,0"
-                       Foreground="{DynamicResource TextSub}" VerticalAlignment="Center"/>
-            <TextBlock x:Name="TotalSpeedText" Grid.Column="3" FontSize="12"
-                       Foreground="{DynamicResource TextSub}" VerticalAlignment="Center"/>
+            <!-- 状态栏 -->
+            <StackPanel Grid.Row="3" Margin="44,0,40,12">
+                <Border Height="1.5" Background="{DynamicResource Swiss.Frame}" Margin="0,8,0,8"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="StatusText" Grid.Column="0" FontSize="11" Foreground="{DynamicResource Swiss.TextMuted}"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="DiskUsageText" Grid.Column="1" FontSize="11" Foreground="{DynamicResource Swiss.TextMuted}"
+                               Margin="16,0,0,0" VerticalAlignment="Center"
+                               ToolTip="下载目录已占用空间 / 所在磁盘剩余空间"/>
+                    <TextBlock x:Name="CaptureText" Grid.Column="2" FontSize="11" Foreground="{DynamicResource Swiss.TextMuted}"
+                               Margin="16,0,0,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TotalSpeedText" Grid.Column="3" FontFamily="Cascadia Mono, Consolas" FontSize="11"
+                               FontWeight="Bold" Foreground="{DynamicResource Swiss.Accent}" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                </Grid>
+            </StackPanel>
         </Grid>
     </Grid>
-</local:ChromeWindow>
+</local:SwissWindow>

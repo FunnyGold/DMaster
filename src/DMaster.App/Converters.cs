@@ -30,3 +30,26 @@ public sealed class StateBrushConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => throw new NotSupportedException();
 }
+
+/// <summary>瑞士纸张新界面专用的状态色：与旧窗口的 State* 钥匙分开，避免未迁移窗口被串色。</summary>
+public sealed class SwissStateBrushConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var key = value is TaskState state
+            ? state switch
+            {
+                TaskState.Downloading or TaskState.Probing => "Swiss.Accent",
+                TaskState.Completed => "Swiss.Done",
+                TaskState.Failed => "Swiss.Failed",
+                TaskState.Paused => "Swiss.Paused",
+                _ => "Swiss.Idle"
+            }
+            : "Swiss.Idle";
+
+        return Application.Current?.TryFindResource(key) as Brush ?? Brushes.Gray;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}

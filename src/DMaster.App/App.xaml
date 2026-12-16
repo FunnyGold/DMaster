@@ -11,6 +11,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Themes/Light.xaml"/>
                 <ResourceDictionary Source="Themes/Chrome.xaml"/>
+                <ResourceDictionary Source="Styles/SwissPaper.xaml"/>
             </ResourceDictionary.MergedDictionaries>
 
             <local:StateBrushConverter x:Key="StateBrush"/>
