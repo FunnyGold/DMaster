@@ -1,0 +1,306 @@
+﻿#requires -Version 5.1
+<#
+DMaster 本地 UI 冒烟（不联网、不改真实安装/下载）：
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\DMaster.UiSmoke.ps1
+做四件事：
+  1. 在 tools\DMaster.SmokeTest\bin\Release\net10.0\uismoke 下建隔离副本和假任务；
+  2. UIA 校验主窗关键控件/四行任务/有选中项后按钮启用，三个宽度无越界控件；
+  3. 打开设置页，验证 8 组导航 + 切深色（保存持久化）+ 再切回浅色；
+  4. 检查 diag.log 无未处理异常，停掉并清理自己的隔离副本。
+#>
+param(
+    [string]$Exe = (Join-Path $PSScriptRoot '..\dist\DMaster.exe'),
+    [switch]$Keep
+)
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Windows.Forms
+
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+
+public static class DMUiNative
+{
+    public delegate bool EnumProc(IntPtr h, IntPtr p);
+    [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr p);
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder sb, int n);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int ht, bool repaint);
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+    public struct RECT { public int L, T, R, B; }
+
+    public static string[] VisibleWindows(uint pid)
+    {
+        var list = new List<string>();
+        EnumWindows((h, p) =>
+        {
+            uint q; GetWindowThreadProcessId(h, out q);
+            if (q == pid && IsWindowVisible(h))
+            {
+                var sb = new StringBuilder(512); GetWindowText(h, sb, 512);
+                RECT r; GetWindowRect(h, out r);
+                list.Add(h.ToInt64() + "|" + sb.ToString() + "|" + r.L + "|" + r.T + "|" + r.R + "|" + r.B);
+            }
+            return true;
+        }, IntPtr.Zero);
+        return list.ToArray();
+    }
+
+    public static bool SaveWindowPng(IntPtr h, string path)
+    {
+        RECT r; GetWindowRect(h, out r);
+        int w = r.R - r.L, ht = r.B - r.T;
+        if (w <= 0 || ht <= 0) return false;
+        using (var bmp = new System.Drawing.Bitmap(w, ht))
+        using (var g = System.Drawing.Graphics.FromImage(bmp))
+        {
+            IntPtr hdc = g.GetHdc();
+            bool ok;
+            try { ok = PrintWindow(h, hdc, 2); } finally { g.ReleaseHdc(hdc); }
+            bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+            return ok;
+        }
+    }
+}
+'@ -ReferencedAssemblies System.Drawing
+
+$script:pass = 0
+function Assert-True($cond, [string]$msg) {
+    if (-not $cond) { throw "ASSERT FAILED: $msg" }
+    $script:pass++
+    Write-Host "  OK  $msg"
+}
+
+function Get-ProcessCopy {
+    param([string]$Path)
+    @(Get-Process DMaster -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $Path })
+}
+
+function Find-ByAutomationId($root, [string]$id) {
+    $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, $id)
+    return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+}
+
+function Get-All($root) {
+    return $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+}
+
+function Get-VisibleWindowInfo([int]$ProcessId, [string]$Title) {
+    $deadline = (Get-Date).AddSeconds(10)
+    do {
+        foreach ($line in [DMUiNative]::VisibleWindows([uint32]$ProcessId)) {
+            $p = $line.Split('|')
+            if ($p[1] -eq $Title) { return $p }
+        }
+        Start-Sleep -Milliseconds 200
+    } while ((Get-Date) -lt $deadline)
+    return $null
+}
+
+function Invoke-Element($el) {
+    if ($null -eq $el) { throw 'element not found for Invoke' }
+    $pat = $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+    $pat.Invoke()
+}
+
+function Assert-ControlsInsideWindow($root, [string]$label) {
+    $wr = $root.Current.BoundingRectangle
+    $bad = @()
+    $all = Get-All $root
+    foreach ($e in $all) {
+        try {
+            $c = $e.Current
+            if ($c.IsOffscreen) { continue }
+            $r = $c.BoundingRectangle
+            if ($r.Width -le 0 -or $r.Height -le 0) { continue }
+            if ($r.Left -lt $wr.Left - 1 -or $r.Right -gt $wr.Right + 1 -or $r.Top -lt $wr.Top - 1 -or $r.Bottom -gt $wr.Bottom + 1) {
+                $bad += ("{0}[{1}] {2},{3}-{4},{5}" -f $c.ControlType.ProgrammaticName, $c.Name, [int]$r.Left, [int]$r.Top, [int]$r.Right, [int]$r.Bottom)
+            }
+        } catch {}
+    }
+    if ($bad.Count -gt 0) { Write-Host ($bad | Select-Object -First 8 | Out-String); throw "$label 有控件越出窗口边界" }
+}
+
+function Select-NavItem($settingsRoot, [string]$name) {
+    $all = Get-All $settingsRoot
+    foreach ($e in $all) {
+        try {
+            if ($e.Current.Name -eq $name -and $e.Current.ControlType.ProgrammaticName -eq 'ControlType.ListItem') {
+                $e.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+                return
+            }
+        } catch {}
+    }
+    throw "设置页找不到导航项 $name"
+}
+
+function Toggle-DarkMode($settingsRoot, [bool]$On) {
+    $dark = Find-ByAutomationId $settingsRoot 'DarkBox'
+    Assert-True ($null -ne $dark) '找到 DarkBox'
+    $p = $dark.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+    $state = $p.Current.ToggleState
+    if ($On -and $state -ne [System.Windows.Automation.ToggleState]::On) { $p.Toggle() }
+    elseif (-not $On -and $state -eq [System.Windows.Automation.ToggleState]::On) { $p.Toggle() }
+}
+
+function Read-TestSettings([string]$path) {
+    return (Get-Content -Raw -LiteralPath $path -Encoding UTF8 | ConvertFrom-Json)
+}
+
+$exePath = (Resolve-Path -LiteralPath $Exe).Path
+$exeDir = Split-Path -Parent $exePath
+$parent = Join-Path $PSScriptRoot 'DMaster.SmokeTest\bin\Release\net10.0'
+$work = Join-Path $parent 'uismoke'
+$app = Join-Path $work 'app'
+if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
+
+New-Item -ItemType Directory -Force -Path (Join-Path $app 'data'), (Join-Path $app 'downloads') | Out-Null
+Copy-Item -LiteralPath $exePath -Destination (Join-Path $app 'DMaster.exe') -Force
+$loader = Join-Path $exeDir 'WebView2Loader.dll'
+if (Test-Path -LiteralPath $loader) { Copy-Item -LiteralPath $loader -Destination $app -Force }
+$exeCopy = Join-Path $app 'DMaster.exe'
+$dl = Join-Path $app 'downloads'
+
+$cfg = [ordered]@{
+    ShowTrayIcon = $false; AutoResumeOnStartup = $false; ClipboardMode = 0; UpdateAutoCheck = $false
+    BrowserTakeover = $false; MediaSniff = $false; CloseToTray = $true; DefaultFolder = $dl; TempFolder = ''
+    StartWithWindows = $false; NotifyOnComplete = $false; NotifySound = $false; NotifyFailPopup = $false
+    NotifyFailSound = $false; Ed2kEnabled = $false; ConfirmQuickAdd = $false; ConfirmBulkAdd = $false; Theme = 'light'
+}
+$settingsPath = Join-Path $app 'data\settings.json'
+[IO.File]::WriteAllText($settingsPath, ($cfg | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
+
+# 隔离假任务：仅用于检查新任务表能否正确显示多行/不同状态；不联网。
+$names = @('ubuntu-24.04.2-desktop-amd64.iso', 'Archive_2026_Q4.zip', 'Ocean_Documentary_S01E04.mp4', 'Whispers.in.the.Woods.2024.1080p.mkv')
+foreach ($n in $names) { [IO.File]::WriteAllText((Join-Path $dl $n), 'DMaster UI smoke dummy file') }
+$now = (Get-Date).ToString('o')
+$tasks = @(
+    @{ Id = 'smoke-1'; Url = 'https://releases.example.invalid/ubuntu-24.04.2-desktop-amd64.iso'; TargetFolder = $dl; Threads = 16; Mode = 0; Kind = 0; State = 4; TotalBytes = 6200000000; DownloadedBytes = 6200000000; FilePath = (Join-Path $dl $names[0]); SpeedLimitKB = 0; CreatedAt = $now },
+    @{ Id = 'smoke-2'; Url = 'https://archive.example.invalid/Archive_2026_Q4.zip'; TargetFolder = $dl; Threads = 8; Mode = 0; Kind = 0; State = 4; TotalBytes = 1240000000; DownloadedBytes = 1240000000; FilePath = (Join-Path $dl $names[1]); SpeedLimitKB = 0; CreatedAt = $now },
+    @{ Id = 'smoke-3'; Url = 'https://stream.example.invalid/Ocean_Documentary_S01E04.mp4'; TargetFolder = $dl; Threads = 6; Mode = 1; Kind = 0; State = 5; TotalBytes = 838860800; DownloadedBytes = 301989888; Error = '403 Forbidden'; FilePath = (Join-Path $dl $names[2]); SpeedLimitKB = 0; CreatedAt = $now },
+    @{ Id = 'smoke-4'; Url = 'https://mirror.example.invalid/sample-whispers-2024-1080p.mkv'; TargetFolder = $dl; Threads = 8; Mode = 1; Kind = 0; State = 3; TotalBytes = 2684354560; DownloadedBytes = 1691143373; FilePath = (Join-Path $dl $names[3]); SpeedLimitKB = 0; CreatedAt = $now }
+)
+[IO.File]::WriteAllText((Join-Path $app 'data\tasks.json'), ($tasks | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
+
+$proc = $null
+$exitCode = 1
+try {
+    & cmd /c start "" /d "$app" "$exeCopy"
+    $deadline = (Get-Date).AddSeconds(20)
+    do {
+        Start-Sleep -Milliseconds 300
+        $proc = Get-ProcessCopy $exeCopy | Select-Object -First 1
+    } while ((-not $proc -or $proc.MainWindowHandle -eq [IntPtr]::Zero) -and (Get-Date) -lt $deadline)
+    Assert-True ($null -ne $proc -and $proc.MainWindowHandle -ne [IntPtr]::Zero) '隔离 DMaster 启动并出现主窗口'
+    Start-Sleep -Milliseconds 1200
+    Assert-True ($proc.Responding) '主窗口 Responding'
+
+    $mainHwnd = $proc.MainWindowHandle
+    $main = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
+    Assert-True ($main.Current.Name -eq 'DMaster 下载器') '主窗标题为「DMaster 下载器」'
+    Assert-True ($main.Current.BoundingRectangle.Width -eq 1360 -and $main.Current.BoundingRectangle.Height -eq 840) '默认主窗尺寸 1360×840'
+
+    foreach ($id in @('NewBtn','TorrentBtn','StartBtn','PauseBtn','RemoveBtn','OpenFolderBtn','StartAllBtn','PauseAllBtn','MediaBtn','SettingsBtn','SearchBox','SearchHint','FilterList','TaskGrid','StatusText','DiskUsageText','CaptureText','TotalSpeedText','SummaryText','SidebarSpeed','SidebarSpeedUnit')) {
+        Assert-True ($null -ne (Find-ByAutomationId $main $id)) "主窗控件存在：$id"
+    }
+    $rows = @()
+    foreach ($e in (Get-All $main)) { try { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.DataItem') { $rows += $e } } catch {} }
+    Assert-True ($rows.Count -eq 4) "任务表显示 4 行（实际 $($rows.Count)）"
+    foreach ($n in $names) { Assert-True (@($rows | Where-Object { $_.Current.Name -like "$n*" }).Count -eq 1) "任务行可见：$n" }
+    $grid = Find-ByAutomationId $main 'TaskGrid'
+    $selection = $grid.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection()
+    $startBefore = (Find-ByAutomationId $main 'StartBtn').Current.IsEnabled
+    Assert-True ($startBefore -eq ($selection.Count -gt 0)) '「开始」启用状态与任务表选中状态一致'
+
+    $first = $rows | Where-Object { $_.Current.Name -like ($names[0] + '*') } | Select-Object -First 1
+    $first.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Start-Sleep -Milliseconds 500
+    Assert-True ((Find-ByAutomationId $main 'StartBtn').Current.IsEnabled -eq $true) '选中任务后「开始」启用'
+    Assert-True ((Find-ByAutomationId $main 'RemoveBtn').Current.IsEnabled -eq $true) '选中任务后「删除」启用'
+
+    # ---------- 三种宽度：无可见控件越界 ----------
+    foreach ($sz in @(@(1000,680), @(1180,680), @(1440,900), @(1360,840))) {
+        [void][DMUiNative]::MoveWindow($mainHwnd, 80, 60, $sz[0], $sz[1], $true)
+        Start-Sleep -Milliseconds 800
+        $main = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
+        $br = $main.Current.BoundingRectangle
+        Assert-True ($br.Width -eq $sz[0] -and $br.Height -eq $sz[1]) "窗口调整到 $($sz[0])×$($sz[1])"
+        foreach ($id in @('NewBtn','TorrentBtn','SettingsBtn','SearchBox','StartAllBtn','TaskGrid')) {
+            $el = Find-ByAutomationId $main $id
+            Assert-True ($null -ne $el -and -not $el.Current.IsOffscreen -and $el.Current.BoundingRectangle.Right -le $br.Right + 1) "$($sz[0]) 宽：$id 在窗口内可见"
+        }
+        Assert-ControlsInsideWindow $main "$($sz[0])×$($sz[1])"
+        if ($sz[0] -lt 1120) {
+            $sum = Find-ByAutomationId $main 'SummaryText'
+            Assert-True ($null -eq $sum -or $sum.Current.IsOffscreen) '紧凑宽度下摘要块隐藏，标题/搜索让位'
+        }
+    }
+
+    # ---------- 设置页 + 深色保存 + 切回浅色 ----------
+    $settingsBtn = Find-ByAutomationId $main 'SettingsBtn'
+    Invoke-Element $settingsBtn
+    $sw = Get-VisibleWindowInfo $proc.Id '设置'
+    Assert-True ($null -ne $sw) '点击设置打开「设置」窗口'
+    $sh = [IntPtr][int64]$sw[0]
+    $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
+    foreach ($id in @('FolderBox','TempFolderBox','Ok','CancelBtn','NavList')) {
+        Assert-True ($null -ne (Find-ByAutomationId $settings $id)) "设置页控件存在：$id"
+    }
+    $nav = @()
+    foreach ($e in (Get-All $settings)) { try { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.ListItem') { $nav += $e.Current.Name } } catch {} }
+    Assert-True ($nav.Count -ge 8) "设置页 8 个导航项（实际 $($nav.Count)）"
+    Select-NavItem $settings '外观与通知'
+    Start-Sleep -Milliseconds 500
+    $dark = Find-ByAutomationId $settings 'DarkBox'
+    Assert-True ($null -ne $dark) '切换导航后找到 DarkBox'
+    Assert-True ($dark.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -eq [System.Windows.Automation.ToggleState]::Off) '初始为浅色主题'
+    Toggle-DarkMode $settings $true
+    Start-Sleep -Milliseconds 800
+    Assert-True ((Read-TestSettings $settingsPath).Theme -eq 'light') '切换深色预览但未保存时 settings.json 仍为 light'
+    Invoke-Element (Find-ByAutomationId $settings 'Ok')
+    Start-Sleep -Seconds 1
+    Assert-True ((Read-TestSettings $settingsPath).Theme -eq 'dark') '保存后 settings.json 主题为 dark'
+    Assert-True (-not $proc.HasExited) '保存设置后主窗仍存活'
+
+    # 再次打开设置，关闭深色并保存回浅色
+    $main = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
+    Invoke-Element (Find-ByAutomationId $main 'SettingsBtn')
+    $sw = Get-VisibleWindowInfo $proc.Id '设置'
+    Assert-True ($null -ne $sw) '再次打开设置窗口'
+    $settings = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr][int64]$sw[0])
+    Select-NavItem $settings '外观与通知'
+    Start-Sleep -Milliseconds 500
+    Toggle-DarkMode $settings $false
+    Start-Sleep -Milliseconds 800
+    Invoke-Element (Find-ByAutomationId $settings 'Ok')
+    Start-Sleep -Seconds 1
+    Assert-True ((Read-TestSettings $settingsPath).Theme -eq 'light') '再次保存后主题恢复 light'
+    Assert-True (-not $proc.HasExited) '主题热切换两轮后主窗仍存活'
+
+    $diag = Join-Path $app 'data\diag.log'
+    if (Test-Path -LiteralPath $diag) {
+        $bad = @(Select-String -LiteralPath $diag -Pattern '未处理异常' -Encoding UTF8)
+        Assert-True ($bad.Count -eq 0) 'diag.log 无未处理异常'
+    }
+    Write-Host ""
+    Write-Host "UI SMOKE PASSED: $script:pass assertions" -ForegroundColor Green
+    $exitCode = 0
+}
+finally {
+    $mine = Get-ProcessCopy $exeCopy
+    if ($mine) { $mine | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 500 }
+    if (-not $Keep -and (Test-Path -LiteralPath $work)) {
+        Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    } else {
+        Write-Host "保留隔离副本：$work"
+    }
+}
+exit $exitCode
