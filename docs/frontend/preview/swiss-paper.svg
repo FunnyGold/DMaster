@@ -128,18 +128,18 @@
 <text x="1202" y="358" font-size="12" font-weight="700" fill="#1E3EFF">下载中</text>
 <line x1="290" y1="398" x2="1374" y2="398" stroke="#D9D1C3" stroke-width="1"/>
 <rect x="290" y="419" width="36" height="36" fill="#F5F0E6" stroke="#C9C0B2" stroke-width="1.3"/>
-<circle cx="308" cy="437" r="7.5" fill="none" stroke="#B8660C" stroke-width="1.5"/>
-<ellipse cx="308" cy="437" rx="3.4" ry="7.5" fill="none" stroke="#B8660C" stroke-width="1.3"/>
-<line x1="301" y1="437" x2="315" y2="437" stroke="#B8660C" stroke-width="1.3"/>
+<circle cx="308" cy="437" r="7.5" fill="none" stroke="#9E5808" stroke-width="1.5"/>
+<ellipse cx="308" cy="437" rx="3.4" ry="7.5" fill="none" stroke="#9E5808" stroke-width="1.3"/>
+<line x1="301" y1="437" x2="315" y2="437" stroke="#9E5808" stroke-width="1.3"/>
 <text x="340" y="429" font-size="14.5" font-weight="700" fill="#151515">Whispers.in.the.Woods.2024.1080p.mkv</text>
 <text x="340" y="449" font-size="10.8" font-weight="400" fill="#655F56">HTTP  ·  mirror.archive.org  ·  8 线程</text>
 <rect x="780" y="430" width="140" height="6" fill="#DCD4C6"/>
-<rect x="780" y="430" width="88.2" height="6" fill="#B8660C"/>
+<rect x="780" y="430" width="88.2" height="6" fill="#9E5808"/>
 <text x="932" y="436" font-size="11.5" font-weight="500" fill="#151515" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">63%</text>
 <text x="970" y="436" font-size="12.5" font-weight="500" fill="#625D54" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">—</text>
 <text x="1090" y="436" font-size="12" font-weight="400" fill="#5E594F" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">—</text>
-<circle cx="1190" cy="432" r="3.2" fill="#B8660C"/>
-<text x="1202" y="436" font-size="12" font-weight="700" fill="#B8660C">已暂停</text>
+<circle cx="1190" cy="432" r="3.2" fill="#9E5808"/>
+<text x="1202" y="436" font-size="12" font-weight="700" fill="#9E5808">已暂停</text>
 <line x1="290" y1="476" x2="1374" y2="476" stroke="#D9D1C3" stroke-width="1"/>
 <rect x="290" y="497" width="36" height="36" fill="#F5F0E6" stroke="#C9C0B2" stroke-width="1.3"/>
 <circle cx="308" cy="515" r="7.5" fill="none" stroke="#0C7C5B" stroke-width="1.5"/>
@@ -156,16 +156,16 @@
 <text x="1202" y="514" font-size="12" font-weight="700" fill="#0C7C5B">已完成</text>
 <line x1="290" y1="554" x2="1374" y2="554" stroke="#D9D1C3" stroke-width="1"/>
 <rect x="290" y="575" width="36" height="36" fill="#F5F0E6" stroke="#C9C0B2" stroke-width="1.3"/>
-<path d="M304 587l10 6-10 6z" fill="#D13E31"/>
+<path d="M304 587l10 6-10 6z" fill="#C6372C"/>
 <text x="340" y="585" font-size="14.5" font-weight="700" fill="#151515">Ocean_Documentary_S01E04_1080p.mp4</text>
 <text x="340" y="605" font-size="10.8" font-weight="400" fill="#A33E34">HLS  ·  403 Forbidden  ·  重试已用尽</text>
 <rect x="780" y="586" width="140" height="6" fill="#DCD4C6"/>
-<rect x="780" y="586" width="50.4" height="6" fill="#D13E31"/>
+<rect x="780" y="586" width="50.4" height="6" fill="#C6372C"/>
 <text x="932" y="592" font-size="11.5" font-weight="500" fill="#151515" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">36%</text>
 <text x="970" y="592" font-size="12.5" font-weight="500" fill="#625D54" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">0 B/s</text>
 <text x="1090" y="592" font-size="12" font-weight="400" fill="#5E594F" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">—</text>
-<circle cx="1190" cy="588" r="3.2" fill="#D13E31"/>
-<text x="1202" y="592" font-size="12" font-weight="700" fill="#D13E31">下载失败</text>
+<circle cx="1190" cy="588" r="3.2" fill="#C6372C"/>
+<text x="1202" y="592" font-size="12" font-weight="700" fill="#C6372C">下载失败</text>
 <rect x="265" y="632" width="1134" height="180" fill="#E9ECF8"/>
 <line x1="264" y1="632" x2="1400" y2="632" stroke="#151515" stroke-width="1.4"/>
 <text x="292" y="661" font-size="13.5" font-weight="700" fill="#151515">对等连接</text>
