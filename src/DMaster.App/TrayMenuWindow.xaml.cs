@@ -7,6 +7,12 @@ namespace DMaster.App;
 /// <summary>托盘图标的右键菜单（自绘，替换 WinForms ContextMenuStrip）。</summary>
 public partial class TrayMenuWindow : Window
 {
+    /// <summary>
+    /// 关闭时会话切换触发的激活/失活消息可能在同一关闭流程里再次触发 Deactivated。
+    /// 不挡住这次重入，第二个 Close() 会撞上 WPF 的"窗口关闭期间"检查并抛 InvalidOperationException。
+    /// </summary>
+    private bool _closing;
+
     public Action? OpenRequested { get; set; }
     public Action? ResumeAllRequested { get; set; }
     public Action? PauseAllRequested { get; set; }
@@ -16,12 +22,20 @@ public partial class TrayMenuWindow : Window
     public TrayMenuWindow()
     {
         InitializeComponent();
-        Deactivated += (_, _) => Close();
+        Deactivated += (_, _) => CloseMenu();
         PreviewKeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape) Close();
+            if (e.Key == Key.Escape) CloseMenu();
         };
         Loaded += (_, _) => PlaceAtCursor();
+    }
+
+    /// <summary>托盘菜单会被失焦、Esc、菜单项点击等多条路径关闭，保证只执行一次关闭。</summary>
+    private void CloseMenu()
+    {
+        if (_closing) return;
+        _closing = true;
+        Close();
     }
 
     private void PlaceAtCursor()
@@ -41,7 +55,7 @@ public partial class TrayMenuWindow : Window
 
     private void Act(Action? action)
     {
-        Close();
+        CloseMenu();
         action?.Invoke();
     }
 
