@@ -13,5 +13,6 @@
 | `swiss-traymenu-light.png` | 托盘右键菜单 · 墨色菜单 5 项（PrintWindow 透明边显示为黑） | 240×246 |
 | `swiss-addtask-light.png` | 「新建下载任务」精修模态窗 | 640×581 |
 | `swiss-btadd-light.png` | 「BT 下载」精修模态窗 | 700×560 |
+| `swiss-notification-light.png` | 完成通知 · 墨色底/纸白字/完成状态竖条（透明层边缘被 PrintWindow 打印为黑） | 396×96 |
 
 说明：当前模型不能直接看图，以上实拍以 UIA 控件树、Win32 PrintWindow、关键像素颜色与控制边界断言验证；最终视觉观感需用户在运行界面或这些截图/评审页中确认。完整过程与断言数见 [验证与变更记录](../2026-12-17-瑞士纸张-验证与变更记录.md)。
