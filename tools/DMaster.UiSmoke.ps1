@@ -380,6 +380,33 @@ try {
         Assert-True ($null -eq (Get-VisibleWindowInfo $proc.Id '媒体嗅探')) '媒体嗅探窗口关闭后不再可见'
     }
 
+    # 模态对话框：后台线程 Invoke 会阻塞直到关窗，这里用独立 PowerShell job 打开，主线程发现/关窗
+    foreach ($pair in @(@('NewBtn','新建下载任务'), @('TorrentBtn','BT 下载'))) {
+        $dlgTitle = $pair[1]
+        $job = Start-Job -ArgumentList $proc.Id, $pair[0] -ScriptBlock {
+            param($targetPid, $buttonId)
+            Add-Type -AssemblyName UIAutomationClient
+            Add-Type -AssemblyName UIAutomationTypes
+            $p = Get-Process -Id $targetPid
+            $root = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+            $btn = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+                (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, $buttonId)))
+            if ($null -eq $btn) { throw "找不到按钮 $buttonId" }
+            $btn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        }
+        $dlgWin = Get-VisibleWindowInfo $proc.Id $dlgTitle
+        Assert-True ($null -ne $dlgWin) "点击 $($pair[0]) 打开「$dlgTitle」窗口"
+        if ($null -ne $dlgWin) {
+            $dlgRoot = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr][int64]$dlgWin[0])
+            Assert-True ($dlgRoot.Current.Name -eq $dlgTitle) "模态窗标题正确：$dlgTitle"
+            $dlgRoot.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+            Start-Sleep -Milliseconds 600
+            [void](Wait-Job $job -Timeout 5)
+            Assert-True ($job.State -eq 'Completed') "模态窗「$dlgTitle」关闭后调用返回"
+        }
+        Remove-Job $job -Force -ErrorAction SilentlyContinue
+    }
+
     $diag = Join-Path $app 'data\diag.log'
     if (Test-Path -LiteralPath $diag) {
         $bad = @(Select-String -LiteralPath $diag -Pattern '未处理异常' -Encoding UTF8)
