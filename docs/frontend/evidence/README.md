@@ -12,6 +12,7 @@
 | `swiss-settings-dark.png` | 设置页 · 瑞士纸张夜间版 | 1080×720 |
 | `swiss-traymenu-light.png` | 托盘右键菜单 · 墨色菜单 5 项（PrintWindow 透明边显示为黑） | 240×246 |
 | `swiss-addtask-light.png` | 「新建下载任务」精修模态窗 | 640×581 |
+| `swiss-addtask-dark.png` | 「新建下载任务」精修模态窗 · 瑞士纸张夜间版 | 640×581 |
 | `swiss-btadd-light.png` | 「BT 下载」精修模态窗 | 700×560 |
 | `swiss-notification-light.png` | 完成通知 · 墨色底/纸白字/完成状态竖条（透明层边缘被 PrintWindow 打印为黑） | 396×96 |
 | `swiss-promptdownload-light.png` | 精修后的浏览器下载确认窗（切换「用链接文字作文件名」为 ON 后） | 640×588 |
