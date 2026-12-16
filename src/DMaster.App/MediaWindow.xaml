@@ -43,7 +43,7 @@
                       Checked="AutoSniff_Changed" Unchecked="AutoSniff_Changed"/>
         </Grid>
 
-        <Border Grid.Row="1" Background="{DynamicResource CardBg}" CornerRadius="10,10,0,0" Padding="14,9">
+        <Border Grid.Row="1" Background="{DynamicResource CardBg}" CornerRadius="0" Padding="14,9">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="{StaticResource ColKind}"/>
@@ -63,7 +63,7 @@
             </Grid>
         </Border>
 
-        <Border Grid.Row="2" Background="{DynamicResource CardBg}" CornerRadius="0,0,10,10" ClipToBounds="True">
+        <Border Grid.Row="2" Background="{DynamicResource CardBg}" CornerRadius="0" ClipToBounds="True">
             <Grid>
                 <ListBox x:Name="MediaList" BorderThickness="0" Background="Transparent"
                          SelectionMode="Extended" MouseDoubleClick="MediaList_MouseDoubleClick"

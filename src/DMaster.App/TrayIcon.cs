@@ -96,7 +96,7 @@ public sealed class TrayIcon : IDisposable
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(Color.Transparent);
 
-            using (var bg = new SolidBrush(Color.FromArgb(0x2D, 0x7F, 0xF9)))
+            using (var bg = new SolidBrush(Color.FromArgb(0x1E, 0x3E, 0xFF)))
                 g.FillEllipse(bg, 1, 1, 30, 30);
 
             using var pen = new Pen(Color.White, 3.2f)

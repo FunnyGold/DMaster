@@ -12,6 +12,7 @@
 
     <Window.Resources>
         <local:SwissStateBrushConverter x:Key="SwissStateBrush"/>
+        <local:SwissTaskMetaConverter x:Key="SwissTaskMeta"/>
     </Window.Resources>
 
     <Window.TaskbarItemInfo>
@@ -253,6 +254,10 @@
                                         <MenuItem Header="1 MB/s" Tag="1024" Click="MenuUploadLimit_Click"/>
                                     </MenuItem>
                                     <Separator/>
+                                    <MenuItem Header="按大小排序" Tag="TotalBytes" Click="MenuSortHidden_Click"/>
+                                    <MenuItem Header="按健康排序" Tag="Seeders" Click="MenuSortHidden_Click"/>
+                                    <MenuItem Header="按线程排序" Tag="Threads" Click="MenuSortHidden_Click"/>
+                                    <Separator/>
                                     <MenuItem Header="队列上移" Click="MenuMoveUp_Click"
                                               ToolTip="在待下载 / 排队中的任务里往前挪一位"/>
                                     <MenuItem Header="队列下移" Click="MenuMoveDown_Click"/>
@@ -280,8 +285,18 @@
                                                 <TextBlock Text="{Binding FileName}" FontSize="14.5" FontWeight="Bold"
                                                            Foreground="{DynamicResource Swiss.Ink}" TextTrimming="CharacterEllipsis"
                                                            ToolTip="{Binding Url}"/>
-                                                <TextBlock Text="{Binding SubText}" FontSize="10.8" Foreground="{DynamicResource Swiss.TextMuted}"
-                                                           TextTrimming="CharacterEllipsis" Margin="0,4,0,0" ToolTip="{Binding Url}"/>
+                                                <TextBlock FontSize="10.8" Foreground="{DynamicResource Swiss.TextMuted}"
+                                                           TextTrimming="CharacterEllipsis" Margin="0,4,0,0" ToolTip="{Binding Url}">
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{StaticResource SwissTaskMeta}">
+                                                            <Binding Path="SizeText"/>
+                                                            <Binding Path="HealthText"/>
+                                                            <Binding Path="ThreadsText"/>
+                                                            <Binding Path="Error"/>
+                                                            <Binding Path="SubText"/>
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>

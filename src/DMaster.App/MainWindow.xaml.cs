@@ -47,6 +47,8 @@ public partial class MainWindow : SwissWindow
     /// <summary>关机/休眠已经排上号了，避免每个任务结束都重复触发一次倒计时。</summary>
     private bool _shutdownScheduled;
     private ICollectionView? _taskView;
+    private string? _hiddenSortMember;
+    private ListSortDirection _hiddenSortDirection = ListSortDirection.Descending;
     private readonly string _notice = AppServices.StartupNotice ?? "";
 
     /// <summary>当前侧边栏选中的筛选类别，对应 MatchesState 里的分支。</summary>
@@ -694,6 +696,26 @@ public partial class MainWindow : SwissWindow
         _taskView?.Refresh();
         UpdateEmptyHint();
         UpdateStatus();
+    }
+
+    /// <summary>瑞士版把大小/健康/线程并进副标题后，用右键菜单保留这三个旧列的排序入口（再次点击换向）。</summary>
+    private void MenuSortHidden_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: string member } || _taskView is null) return;
+
+        if (_hiddenSortMember == member)
+            _hiddenSortDirection = _hiddenSortDirection == ListSortDirection.Ascending
+                ? ListSortDirection.Descending
+                : ListSortDirection.Ascending;
+        else
+        {
+            _hiddenSortMember = member;
+            _hiddenSortDirection = ListSortDirection.Descending;
+        }
+
+        _taskView.SortDescriptions.Clear();
+        _taskView.SortDescriptions.Add(new SortDescription(member, _hiddenSortDirection));
+        ApplyFilter();
     }
 
     /// <summary>侧边栏每一类现在有多少条——随任务状态变化实时刷新。</summary>

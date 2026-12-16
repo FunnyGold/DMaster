@@ -185,7 +185,7 @@
         </Grid>
 
         <!-- ================= 结果筛选（贴着列表，永远不用滚） ================= -->
-        <Border Grid.Row="2" Background="{DynamicResource CardBg}" CornerRadius="10,10,0,0"
+        <Border Grid.Row="2" Background="{DynamicResource CardBg}" CornerRadius="0"
                 Padding="12,9" Margin="0,0,0,0">
             <WrapPanel>
                 <TextBlock Text="结果筛选：" Style="{StaticResource FieldLabel}" Margin="0,0,10,0"/>
@@ -263,7 +263,7 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Row="1" Background="{DynamicResource CardBg}" CornerRadius="0,0,10,10">
+            <Border Grid.Row="1" Background="{DynamicResource CardBg}" CornerRadius="0">
                 <Grid>
                     <ListBox x:Name="HitList" Background="Transparent" BorderThickness="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
