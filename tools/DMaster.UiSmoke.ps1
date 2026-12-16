@@ -236,6 +236,44 @@ try {
     Assert-True ((Find-ByAutomationId $main 'StartBtn').Current.IsEnabled -eq $true) '选中任务后「开始」启用'
     Assert-True ((Find-ByAutomationId $main 'RemoveBtn').Current.IsEnabled -eq $true) '选中任务后「删除」启用'
 
+    # 搜索 / 状态筛选：用真实 UIA 输入校验错误行被筛出与恢复
+    $search = Find-ByAutomationId $main 'SearchBox'
+    $search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('Ocean')
+    Start-Sleep -Milliseconds 600
+    $main = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
+    $filteredRows = @()
+    foreach ($e in (Get-All $main)) { try { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.DataItem') { $filteredRows += $e } } catch {} }
+    Assert-True ($filteredRows.Count -eq 1 -and $filteredRows[0].Current.Name -like 'Ocean*') '搜索 Ocean 只保留对应任务行'
+    $search = Find-ByAutomationId $main 'SearchBox'
+    $search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('')
+    Start-Sleep -Milliseconds 600
+    $main = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
+    $restoredRows = @()
+    foreach ($e in (Get-All $main)) { try { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.DataItem') { $restoredRows += $e } } catch {} }
+    Assert-True ($restoredRows.Count -eq 4) '清空搜索后恢复 4 行任务'
+    $filterList = Find-ByAutomationId $main 'FilterList'
+    foreach ($e in (Get-All $filterList)) {
+        try {
+            if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.ListItem' -and $e.Current.Name -eq '失败') {
+                $e.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+            }
+        } catch {}
+    }
+    Start-Sleep -Milliseconds 600
+    $main = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
+    $failedOnly = @()
+    foreach ($e in (Get-All $main)) { try { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.DataItem') { $failedOnly += $e } } catch {} }
+    Assert-True ($failedOnly.Count -eq 1 -and $failedOnly[0].Current.Name -like ($names[2] + '*')) '侧栏「失败」筛选只保留失败任务'
+    $filterList = Find-ByAutomationId $main 'FilterList'
+    foreach ($e in (Get-All $filterList)) {
+        try {
+            if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.ListItem' -and $e.Current.Name -eq '全部') {
+                $e.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+            }
+        } catch {}
+    }
+    Start-Sleep -Milliseconds 600
+
     # ---------- 三种宽度：无可见控件越界 ----------
     foreach ($sz in @(@(1000,680), @(1180,680), @(1440,900), @(1360,840))) {
         [void][DMUiNative]::MoveWindow($mainHwnd, 80, 60, $sz[0], $sz[1], $true)
