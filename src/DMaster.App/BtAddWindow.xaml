@@ -51,7 +51,7 @@
         </StackPanel>
 
         <!-- 待添加列表 -->
-        <Border Grid.Row="3" Background="{DynamicResource SoftBg}" CornerRadius="6"
+        <Border Grid.Row="3" Background="{DynamicResource SoftBg}" CornerRadius="0"
                 BorderBrush="{DynamicResource LineColor}" BorderThickness="1">
             <ListBox x:Name="ItemList" Background="Transparent" BorderThickness="0" Padding="4"
                      SelectionMode="Extended"

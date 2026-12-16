@@ -34,7 +34,7 @@ public partial class NotificationWindow : Window
         DetailText.Text = detail ?? "";
         DetailText.Visibility = string.IsNullOrWhiteSpace(detail) ? Visibility.Collapsed : Visibility.Visible;
 
-        if (TryFindResource(warning ? "StateFailed" : "StateDone") is Brush brush)
+        if (TryFindResource(warning ? "Swiss.Failed" : "Swiss.Done") is Brush brush)
             AccentBar.Background = brush;
 
         _life = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Math.Clamp(DurationMs, 2000, 15000)) };

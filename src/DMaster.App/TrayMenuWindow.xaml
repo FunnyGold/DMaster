@@ -4,31 +4,49 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ShowInTaskbar="False" Topmost="True" SizeToContent="WidthAndHeight"
         WindowStartupLocation="Manual" ResizeMode="NoResize">
-    <Border Margin="10" Background="{DynamicResource CardBg}"
-            BorderBrush="{DynamicResource LineColor}" BorderThickness="1"
-            CornerRadius="8" Padding="6">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.35" Color="#000000"/>
-        </Border.Effect>
+    <Window.Resources>
+        <Style x:Key="TrayItem" TargetType="{x:Type Button}">
+            <Setter Property="Foreground" Value="{DynamicResource Swiss.RailText}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="0"
+                                Padding="12,0" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Swiss.Accent}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Swiss.OnAccent}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Swiss.Accent}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Swiss.OnAccent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
 
-        <StackPanel x:Name="Items" Width="190">
-            <Button Content="打开 DMaster" Style="{StaticResource ToolButton}"
-                    HorizontalContentAlignment="Left" Padding="12,8" FontSize="13"
-                    Click="Open_Click"/>
-            <Rectangle Height="1" Margin="8,5" Fill="{DynamicResource LineColor}"/>
-            <Button Content="全部开始" Style="{StaticResource ToolButton}"
-                    HorizontalContentAlignment="Left" Padding="12,8" FontSize="13"
-                    Click="ResumeAll_Click"/>
-            <Button Content="全部暂停" Style="{StaticResource ToolButton}"
-                    HorizontalContentAlignment="Left" Padding="12,8" FontSize="13"
-                    Click="PauseAll_Click"/>
-            <Button Content="打开下载目录" Style="{StaticResource ToolButton}"
-                    HorizontalContentAlignment="Left" Padding="12,8" FontSize="13"
-                    Click="OpenFolder_Click"/>
-            <Rectangle Height="1" Margin="8,5" Fill="{DynamicResource LineColor}"/>
-            <Button Content="退出" Style="{StaticResource ToolButton}"
-                    HorizontalContentAlignment="Left" Padding="12,8" FontSize="13"
-                    Click="Exit_Click"/>
+    <!-- 瑞士纸张托盘菜单：墨块实底、纸白字、IKB 选中态，直角、无阴影 -->
+    <Border Margin="10" Background="{DynamicResource Swiss.Rail}"
+            BorderBrush="{DynamicResource Swiss.RailLine}" BorderThickness="1"
+            CornerRadius="0" Padding="6">
+        <StackPanel x:Name="Items" Width="206">
+            <Button Content="打开 DMaster" Style="{StaticResource TrayItem}" Click="Open_Click"/>
+            <Rectangle Height="1" Margin="8,5" Fill="{DynamicResource Swiss.RailLine}"/>
+            <Button Content="全部开始" Style="{StaticResource TrayItem}" Click="ResumeAll_Click"/>
+            <Button Content="全部暂停" Style="{StaticResource TrayItem}" Click="PauseAll_Click"/>
+            <Button Content="打开下载目录" Style="{StaticResource TrayItem}" Click="OpenFolder_Click"/>
+            <Rectangle Height="1" Margin="8,5" Fill="{DynamicResource Swiss.RailLine}"/>
+            <Button Content="退出" Style="{StaticResource TrayItem}" Click="Exit_Click"/>
         </StackPanel>
     </Border>
 </Window>

@@ -12,19 +12,19 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Orientation="Horizontal">
-            <Border x:Name="Accent" Width="4" CornerRadius="2" Margin="0,2,14,2"
-                    Background="{DynamicResource Accent}"/>
-            <TextBlock x:Name="MessageText" FontSize="13" TextWrapping="Wrap"
-                       Foreground="{DynamicResource TextMain}" MaxWidth="380"
+            <Border x:Name="Accent" Width="4" CornerRadius="0" Margin="0,2,14,2"
+                    Background="{DynamicResource Swiss.Accent}"/>
+            <TextBlock x:Name="MessageText" FontSize="13.5" TextWrapping="Wrap"
+                       Foreground="{DynamicResource Swiss.Ink}" MaxWidth="380"
                        VerticalAlignment="Center"/>
         </StackPanel>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-            <Button x:Name="CancelBtn" Content="取消" Style="{StaticResource ToolButton}"
-                    Background="{DynamicResource SoftBg}" Padding="18,7" FontSize="12"
+            <Button x:Name="CancelBtn" Content="取消" Style="{StaticResource Swiss.SecondaryButton}"
+                    Height="38" MinWidth="86" FontSize="12.5"
                     Margin="0,0,10,0" Click="Cancel_Click"/>
-            <Button x:Name="OkBtn" Content="确定" Style="{StaticResource PrimaryButton}"
-                    Padding="20,7" FontSize="12" Click="Ok_Click"/>
+            <Button x:Name="OkBtn" Content="确定" Style="{StaticResource Swiss.PrimaryButton}"
+                    Height="38" MinWidth="92" FontSize="12.5" Click="Ok_Click"/>
         </StackPanel>
     </Grid>
 </local:ChromeWindow>

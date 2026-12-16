@@ -4,49 +4,46 @@
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ShowInTaskbar="False" Topmost="True" ResizeMode="NoResize"
         ShowActivated="False" Focusable="False"
-        SizeToContent="Height" Width="380" MaxHeight="180">
+        SizeToContent="Height" Width="396" MaxHeight="180">
 
-    <Border x:Name="Root" Background="{DynamicResource CardBg}" CornerRadius="10"
-            BorderBrush="{DynamicResource LineColor}" BorderThickness="1"
+    <!-- 瑞士纸张通知：墨色实底 + 纸白字 + 状态色竖条，直角、无阴影 -->
+    <Border x:Name="Root" Background="{DynamicResource Swiss.Rail}" CornerRadius="0"
+            BorderBrush="{DynamicResource Swiss.RailLine}" BorderThickness="1"
             Margin="8" Cursor="Hand"
             MouseLeftButtonUp="Root_Click"
             MouseEnter="Root_MouseEnter"
             MouseLeave="Root_MouseLeave">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.16" Color="#000000"/>
-        </Border.Effect>
-
-        <Grid Margin="4,12,10,12">
+        <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <Border x:Name="AccentBar" Grid.Column="0" Width="3" CornerRadius="2"
-                    Margin="0,1,0,1" Background="{DynamicResource StateDone}"/>
+            <Border x:Name="AccentBar" Grid.Column="0" Width="4" CornerRadius="0"
+                    Background="{DynamicResource Swiss.Done}"/>
 
-            <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
-                <TextBlock x:Name="TitleText" FontSize="13" FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextMain}" TextTrimming="CharacterEllipsis"/>
-                <TextBlock x:Name="BodyText" FontSize="12" Margin="0,3,0,0"
-                           Foreground="{DynamicResource TextMain}" TextTrimming="CharacterEllipsis"/>
-                <TextBlock x:Name="DetailText" FontSize="11" Margin="0,2,0,0"
-                           Foreground="{DynamicResource TextSub}" TextTrimming="CharacterEllipsis"/>
+            <StackPanel Grid.Column="1" Margin="14,12,8,12" VerticalAlignment="Center">
+                <TextBlock x:Name="TitleText" FontSize="13.5" FontWeight="Bold"
+                           Foreground="{DynamicResource Swiss.RailText}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="BodyText" FontSize="12.5" Margin="0,4,0,0"
+                           Foreground="{DynamicResource Swiss.RailText}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="DetailText" FontSize="10.8" Margin="0,3,0,0"
+                           Foreground="{DynamicResource Swiss.RailMuted}" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
 
-            <Button x:Name="CloseBtn" Grid.Column="2" Content="✕" Width="20" Height="20"
+            <Button x:Name="CloseBtn" Grid.Column="2" Content="✕" Width="30" Height="30" Margin="0,2,2,0"
                     VerticalAlignment="Top" HorizontalAlignment="Right"
                     FontSize="11" Cursor="Hand" BorderThickness="0" Background="Transparent"
-                    Foreground="{DynamicResource TextSub}" Click="Close_Click">
+                    Foreground="{DynamicResource Swiss.OnRail}" Click="Close_Click">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="4">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="0">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BtnHover}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Swiss.RailLine}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

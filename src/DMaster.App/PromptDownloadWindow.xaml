@@ -10,7 +10,7 @@
         <StackPanel>
 
             <!-- 链接文字：让人看清这个链接在页面上到底写的什么，再决定要不要下 -->
-            <Border x:Name="LinkTextCard" Background="{DynamicResource SoftBg}" CornerRadius="6"
+            <Border x:Name="LinkTextCard" Background="{DynamicResource SoftBg}" CornerRadius="0"
                     Padding="10,8" Margin="0,0,0,12">
                 <StackPanel>
                     <TextBlock Text="链接文字" FontSize="11" Foreground="{DynamicResource TextSub}"
