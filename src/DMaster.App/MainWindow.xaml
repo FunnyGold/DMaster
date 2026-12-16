@@ -356,7 +356,7 @@
                         <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
                             <TextBlock x:Name="EmptyTitle" Text="还没有下载任务" FontSize="17" FontWeight="SemiBold"
                                        Foreground="{DynamicResource Swiss.TextMuted}" HorizontalAlignment="Center"/>
-                            <TextBlock x:Name="EmptySub" Text="在上面粘贴链接，或把链接 / .txt 列表文件拖进这个窗口" FontSize="11.5"
+                            <TextBlock x:Name="EmptySub" Text="点击「新建任务」粘贴链接，或把链接 / .txt 列表文件拖进这个窗口" FontSize="11.5"
                                        Foreground="{DynamicResource Swiss.TextMuted}" Margin="0,8,0,0" HorizontalAlignment="Center"
                                        TextWrapping="Wrap" TextAlignment="Center" MaxWidth="440" Opacity="0.85"/>
                         </StackPanel>

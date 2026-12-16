@@ -634,13 +634,13 @@ public partial class MainWindow : SwissWindow
         if (_manager.Tasks.Count == 0)
         {
             EmptyTitle.Text = "还没有下载任务";
-            EmptySub.Text = "在上面粘贴链接，或把链接 / .txt 列表文件拖进这个窗口";
+            EmptySub.Text = "点击「新建任务」粘贴链接，或把链接 / .txt 列表文件拖进这个窗口";
             EmptyHint.Visibility = Visibility.Visible;
             return;
         }
 
         EmptyTitle.Text = "没有匹配的任务";
-        EmptySub.Text = "换个关键字，或把右上角的筛选改回「全部状态」";
+            EmptySub.Text = "换个关键字，或把左侧筛选改回「全部」";
         EmptyHint.Visibility = _taskView is null || _taskView.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
     }
 

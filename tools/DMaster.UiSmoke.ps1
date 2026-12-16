@@ -253,6 +253,18 @@ try {
     $restoredRows = @()
     foreach ($e in (Get-All $main)) { try { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.DataItem') { $restoredRows += $e } } catch {} }
     Assert-True ($restoredRows.Count -eq 5) '清空搜索后恢复 5 行任务'
+    $search = Find-ByAutomationId $main 'SearchBox'
+    $search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('zzzz-no-match')
+    Start-Sleep -Milliseconds 600
+    $main = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
+    $noMatchTexts = @()
+    foreach ($e in (Get-All $main)) { try { if ($e.Current.Name) { $noMatchTexts += $e.Current.Name } } catch {} }
+    Assert-True (@($noMatchTexts | Where-Object { $_ -eq '没有匹配的任务' }).Count -eq 1) '无匹配搜索时显示空状态标题'
+    Assert-True (@($noMatchTexts | Where-Object { $_ -like '*左侧筛选改回*' }).Count -eq 1) '无匹配提示文案指向左侧筛选（新布局）'
+    $search = Find-ByAutomationId $main 'SearchBox'
+    $search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('')
+    Start-Sleep -Milliseconds 600
+    $main = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
     $filterList = Find-ByAutomationId $main 'FilterList'
     foreach ($e in (Get-All $filterList)) {
         try {

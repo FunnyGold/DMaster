@@ -30,7 +30,7 @@ public partial class PeersPanel : UserControl
         Unloaded += (_, _) => StopTimer();
     }
 
-    /// <summary>用户点了面板右上角的 ×。</summary>
+    /// <summary>用户点了面板右上角的「收起」。</summary>
     public event Action? CloseRequested;
 
     public DownloadTask? CurrentTask => _task;
