@@ -640,7 +640,7 @@ public partial class MainWindow : SwissWindow
         }
 
         EmptyTitle.Text = "没有匹配的任务";
-            EmptySub.Text = "换个关键字，或把左侧筛选改回「全部」";
+        EmptySub.Text = "换个关键字，或把左侧筛选改回「全部」";
         EmptyHint.Visibility = _taskView is null || _taskView.IsEmpty ? Visibility.Visible : Visibility.Collapsed;
     }
 

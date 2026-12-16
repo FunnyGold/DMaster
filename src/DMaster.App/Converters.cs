@@ -31,7 +31,7 @@ public sealed class StateBrushConverter : IValueConverter
         => throw new NotSupportedException();
 }
 
-/// <summary>瑞士纸张新界面专用的状态色：与旧窗口的 State* 钥匙分开，避免未迁移窗口被串色。</summary>
+/// <summary>瑞士纸张新界面专用的状态色（Swiss.* token），旧 StateBrushConverter 保留给旧绑定。</summary>
 public sealed class SwissStateBrushConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
