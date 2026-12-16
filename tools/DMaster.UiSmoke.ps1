@@ -215,6 +215,16 @@ try {
     foreach ($e in (Get-All $main)) { try { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.DataItem') { $rows += $e } } catch {} }
     Assert-True ($rows.Count -eq 4) "任务表显示 4 行（实际 $($rows.Count)）"
     foreach ($n in $names) { Assert-True (@($rows | Where-Object { $_.Current.Name -like "$n*" }).Count -eq 1) "任务行可见：$n" }
+    $firstRowTexts = @()
+    foreach ($e in (Get-All ($rows | Where-Object { $_.Current.Name -like ($names[0] + '*') } | Select-Object -First 1))) {
+        try { if ($e.Current.Name) { $firstRowTexts += $e.Current.Name } } catch {}
+    }
+    Assert-True (@($firstRowTexts | Where-Object { $_ -like '*线程*' }).Count -ge 1) '任务副标题保留线程元数据'
+    Assert-True (@($firstRowTexts | Where-Object { $_ -match 'GB|MB|KB' }).Count -ge 1) '任务副标题保留大小元数据'
+    $failedRow = $rows | Where-Object { $_.Current.Name -like ($names[2] + '*') } | Select-Object -First 1
+    $failedTexts = @()
+    foreach ($e in (Get-All $failedRow)) { try { if ($e.Current.Name) { $failedTexts += $e.Current.Name } } catch {} }
+    Assert-True (@($failedTexts | Where-Object { $_ -like '*403 Forbidden*' }).Count -ge 1) '失败任务副标题保留错误原因'
     $grid = Find-ByAutomationId $main 'TaskGrid'
     $selection = $grid.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection()
     $startBefore = (Find-ByAutomationId $main 'StartBtn').Current.IsEnabled
@@ -284,6 +294,19 @@ try {
     Start-Sleep -Seconds 1
     Assert-True ((Read-TestSettings $settingsPath).Theme -eq 'light') '再次保存后主题恢复 light'
     Assert-True (-not $proc.HasExited) '主题热切换两轮后主窗仍存活'
+
+    # 媒体嗅探窗口（非模态）能打开、可找到并正常关闭
+    $main = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
+    Invoke-Element (Find-ByAutomationId $main 'MediaBtn')
+    $mw = Get-VisibleWindowInfo $proc.Id '媒体嗅探'
+    Assert-True ($null -ne $mw) '点击媒体嗅探打开「媒体嗅探」窗口'
+    if ($null -ne $mw) {
+        $mediaRoot = [System.Windows.Automation.AutomationElement]::FromHandle([IntPtr][int64]$mw[0])
+        Assert-True ($mediaRoot.Current.Name -eq '媒体嗅探') '媒体嗅探窗口标题正确'
+        $mediaRoot.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+        Start-Sleep -Milliseconds 800
+        Assert-True ($null -eq (Get-VisibleWindowInfo $proc.Id '媒体嗅探')) '媒体嗅探窗口关闭后不再可见'
+    }
 
     $diag = Join-Path $app 'data\diag.log'
     if (Test-Path -LiteralPath $diag) {
