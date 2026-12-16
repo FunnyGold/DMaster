@@ -111,7 +111,7 @@ function Invoke-Element($el) {
     $pat.Invoke()
 }
 
-function Assert-ControlsInsideWindow($root, [string]$label) {
+function Assert-ControlsInsideWindow($root, [string]$label, [switch]$HorizontalOnly) {
     $wr = $root.Current.BoundingRectangle
     $bad = @()
     $all = Get-All $root
@@ -121,7 +121,8 @@ function Assert-ControlsInsideWindow($root, [string]$label) {
             if ($c.IsOffscreen) { continue }
             $r = $c.BoundingRectangle
             if ($r.Width -le 0 -or $r.Height -le 0) { continue }
-            if ($r.Left -lt $wr.Left - 1 -or $r.Right -gt $wr.Right + 1 -or $r.Top -lt $wr.Top - 1 -or $r.Bottom -gt $wr.Bottom + 1) {
+            $verticalBad = (-not $HorizontalOnly) -and ($r.Top -lt $wr.Top - 1 -or $r.Bottom -gt $wr.Bottom + 1)
+            if ($r.Left -lt $wr.Left - 1 -or $r.Right -gt $wr.Right + 1 -or $verticalBad) {
                 $bad += ("{0}[{1}] {2},{3}-{4},{5}" -f $c.ControlType.ProgrammaticName, $c.Name, [int]$r.Left, [int]$r.Top, [int]$r.Right, [int]$r.Bottom)
             }
         } catch {}
@@ -330,6 +331,14 @@ try {
     $nav = @()
     foreach ($e in (Get-All $settings)) { try { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.ListItem') { $nav += $e.Current.Name } } catch {} }
     Assert-True ($nav.Count -ge 8) "设置页 8 个导航项（实际 $($nav.Count)）"
+    foreach ($navName in @('下载','外观与通知','启动与后台','浏览器集成','网络代理','文件处理','BitTorrent','定时下载')) {
+        Select-NavItem $settings $navName
+        Start-Sleep -Milliseconds 350
+        $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
+        # 设置页内容在 ScrollViewer 中可纵向滚动，只要求所有可见控件不横向越界（纵向在滚动区内可达）
+        Assert-ControlsInsideWindow $settings "设置页 $navName" -HorizontalOnly
+    }
+    Assert-True $true '设置页 8 个分页均可切换，控件不横向越界'
     Select-NavItem $settings '外观与通知'
     Start-Sleep -Milliseconds 500
     $dark = Find-ByAutomationId $settings 'DarkBox'
