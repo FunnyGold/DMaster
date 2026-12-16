@@ -44,7 +44,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
 
-                                    <Border Width="13" Height="13" CornerRadius="4"
+                                    <Border Width="13" Height="13" CornerRadius="0"
                                             Background="{DynamicResource Accent}"
                                             Margin="12,0,0,0" VerticalAlignment="Center"/>
 

@@ -3,30 +3,30 @@
 
     <!-- 深色主题：键名与 Light.xaml 一一对应，切换时整本替换 -->
 
-    <SolidColorBrush x:Key="Accent" Color="#4C9BFF"/>
-    <SolidColorBrush x:Key="AccentHover" Color="#63AAFF"/>
-    <SolidColorBrush x:Key="AccentPressed" Color="#3D8AF0"/>
+    <SolidColorBrush x:Key="Accent" Color="#6C80FF"/>
+    <SolidColorBrush x:Key="AccentHover" Color="#8193FF"/>
+    <SolidColorBrush x:Key="AccentPressed" Color="#596CE8"/>
 
-    <SolidColorBrush x:Key="TextMain" Color="#E8ECF3"/>
-    <SolidColorBrush x:Key="TextSub" Color="#9AA5B8"/>
+    <SolidColorBrush x:Key="TextMain" Color="#F2EEE4"/>
+    <SolidColorBrush x:Key="TextSub" Color="#B8B2A6"/>
 
-    <SolidColorBrush x:Key="LineColor" Color="#2A3242"/>
-    <SolidColorBrush x:Key="PageBg" Color="#14181F"/>
-    <SolidColorBrush x:Key="CardBg" Color="#1C222C"/>
-    <SolidColorBrush x:Key="InputBg" Color="#232A36"/>
-    <SolidColorBrush x:Key="SoftBg" Color="#232A36"/>
+    <SolidColorBrush x:Key="LineColor" Color="#33312C"/>
+    <SolidColorBrush x:Key="PageBg" Color="#131312"/>
+    <SolidColorBrush x:Key="CardBg" Color="#191917"/>
+    <SolidColorBrush x:Key="InputBg" Color="#191917"/>
+    <SolidColorBrush x:Key="SoftBg" Color="#23231F"/>
 
-    <SolidColorBrush x:Key="BtnHover" Color="#2A3342"/>
-    <SolidColorBrush x:Key="BtnPressed" Color="#333E50"/>
-    <SolidColorBrush x:Key="TrackBg" Color="#2A3242"/>
-    <SolidColorBrush x:Key="RowHover" Color="#232B38"/>
-    <SolidColorBrush x:Key="RowSelected" Color="#263449"/>
+    <SolidColorBrush x:Key="BtnHover" Color="#23231F"/>
+    <SolidColorBrush x:Key="BtnPressed" Color="#2B2A25"/>
+    <SolidColorBrush x:Key="TrackBg" Color="#33312C"/>
+    <SolidColorBrush x:Key="RowHover" Color="#1E1E1B"/>
+    <SolidColorBrush x:Key="RowSelected" Color="#20264D"/>
 
-    <SolidColorBrush x:Key="StateRunning" Color="#4C9BFF"/>
-    <SolidColorBrush x:Key="StateDone" Color="#3FBF8A"/>
-    <SolidColorBrush x:Key="StateFailed" Color="#F07373"/>
-    <SolidColorBrush x:Key="StatePaused" Color="#F0AC48"/>
-    <SolidColorBrush x:Key="StateIdle" Color="#9AA5B8"/>
+    <SolidColorBrush x:Key="StateRunning" Color="#6C80FF"/>
+    <SolidColorBrush x:Key="StateDone" Color="#3FCFA5"/>
+    <SolidColorBrush x:Key="StateFailed" Color="#FF8A7B"/>
+    <SolidColorBrush x:Key="StatePaused" Color="#F2A94B"/>
+    <SolidColorBrush x:Key="StateIdle" Color="#B8B2A6"/>
 
     <!-- 瑞士纸张 · 夜间版 token（Swiss Paper Dark） -->
     <SolidColorBrush x:Key="Swiss.Paper" Color="#131312"/>
