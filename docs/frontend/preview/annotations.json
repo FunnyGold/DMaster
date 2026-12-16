@@ -1,0 +1,26 @@
+{
+  "meta": {
+    "title": "DMaster 前端方向探索",
+    "subtitle": "同一套下载控制台，两条视觉路线",
+    "author": "DMaster 设计评审",
+    "date": "2026.12.17",
+    "reading_time": "约 2 分钟",
+    "tags": ["DMaster", "桌面软件", "WPF", "视觉方向"],
+    "type": "DESIGN REVIEW",
+    "status": "EXPLORATION"
+  },
+  "upgrades": [
+    { "type": "pullquote", "line": 9, "accent": "视觉语言" },
+    { "type": "checklist", "lines": [48, 49, 50, 51] },
+    {
+      "type": "process",
+      "lines": [55, 56, 57, 58],
+      "items": [
+        { "title": "选定方向", "desc": "选 A、选 B，或指定组合路线，先统一审美判断。" },
+        { "title": "出正式规范", "desc": "把主窗口、设置页、弹窗、通知统一成一套 token 与组件规则。" },
+        { "title": "先做结构底座", "desc": "拆全局样式、主窗 UserControl 与 ViewModel，旧视觉下先过回归。" },
+        { "title": "逐页替换视觉", "desc": "每页独立提交，旧页保留到新页通过构建、UI 回归与截图对照。" }
+      ]
+    }
+  ]
+}

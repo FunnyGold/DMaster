@@ -1,0 +1,221 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" width="1440" height="900" font-family="'Segoe UI Variable Text','Microsoft YaHei UI','Microsoft YaHei',sans-serif">
+<defs>
+<pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+  <circle cx="2" cy="2" r="1" fill="#151515" opacity="0.12"/>
+</pattern>
+</defs>
+<rect x="0" y="0" width="1440" height="900" fill="#F2EEE4"/>
+<rect x="220" y="0" width="1220" height="900" fill="#F2EEE4"/>
+<rect x="1040" y="0" width="400" height="126" fill="url(#dots)"/>
+<rect x="0" y="0" width="220" height="900" fill="#131312"/>
+<rect x="24" y="24" width="36" height="36" fill="#1E3EFF"/>
+<path d="M42 32v15m-6-5l6 6 6-6" stroke="#FFFFFF" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="72" y="45" font-size="22" font-weight="700" fill="#FAF6EC" letter-spacing="-0.3">DMaster</text>
+<text x="73" y="62" font-size="9" font-weight="500" fill="#969085" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace" letter-spacing="1.2">DOWNLOAD DESK / 01</text>
+<line x1="24" y1="98" x2="196" y2="98" stroke="#38352F" stroke-width="1"/>
+<text x="24" y="126" font-size="10" font-weight="500" fill="#969085" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace" letter-spacing="1.1">队列 / QUEUE</text>
+<rect x="16" y="142" width="188" height="42" fill="#1E3EFF"/>
+<text x="27" y="168" font-size="9.5" font-weight="500" fill="#CDD5FF" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">01</text>
+<text x="56" y="169" font-size="13.5" font-weight="700" fill="#FFFFFF">全部任务</text>
+<text x="190" y="169" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="end" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">12</text>
+<text x="27" y="214" font-size="9.5" font-weight="500" fill="#716D64" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">02</text>
+<text x="56" y="215" font-size="13.5" font-weight="400" fill="#D2CCBF">下载中</text>
+<text x="190" y="215" font-size="12" font-weight="600" fill="#898378" text-anchor="end" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">4</text>
+<text x="27" y="260" font-size="9.5" font-weight="500" fill="#716D64" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">03</text>
+<text x="56" y="261" font-size="13.5" font-weight="400" fill="#D2CCBF">已完成</text>
+<text x="190" y="261" font-size="12" font-weight="600" fill="#898378" text-anchor="end" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">7</text>
+<text x="27" y="306" font-size="9.5" font-weight="500" fill="#716D64" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">04</text>
+<text x="56" y="307" font-size="13.5" font-weight="400" fill="#D2CCBF">失败</text>
+<text x="190" y="307" font-size="12" font-weight="600" fill="#FF8A7B" text-anchor="end" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">1</text>
+<text x="24" y="366" font-size="10" font-weight="500" fill="#969085" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace" letter-spacing="1.1">来源 / SOURCE</text>
+<text x="27" y="404" font-size="10" font-weight="400" fill="#67635B" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">—</text>
+<text x="56" y="404" font-size="12.5" font-weight="400" fill="#F2EEE4">HTTP</text>
+<text x="190" y="404" font-size="11.5" font-weight="400" fill="#77736B" text-anchor="end" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">6</text>
+<text x="27" y="439" font-size="10" font-weight="400" fill="#67635B" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">—</text>
+<text x="56" y="439" font-size="12.5" font-weight="400" fill="#F2EEE4">BitTorrent</text>
+<text x="190" y="439" font-size="11.5" font-weight="400" fill="#77736B" text-anchor="end" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">4</text>
+<text x="27" y="474" font-size="10" font-weight="400" fill="#67635B" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">—</text>
+<text x="56" y="474" font-size="12.5" font-weight="400" fill="#F2EEE4">HLS / DASH</text>
+<text x="190" y="474" font-size="11.5" font-weight="400" fill="#77736B" text-anchor="end" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">2</text>
+<text x="27" y="509" font-size="10" font-weight="400" fill="#67635B" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">—</text>
+<text x="56" y="509" font-size="12.5" font-weight="400" fill="#77736B">ED2K</text>
+<text x="190" y="509" font-size="11.5" font-weight="400" fill="#55524B" text-anchor="end" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">0</text>
+<line x1="24" y1="570" x2="196" y2="570" stroke="#38352F" stroke-width="1"/>
+<text x="24" y="598" font-size="9.5" font-weight="500" fill="#969085" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace" letter-spacing="0.9">实时带宽 / LIVE</text>
+<text x="21" y="682" font-size="68" font-weight="700" fill="#FAF6EC" font-family="'Bahnschrift','Segoe UI Variable Display','Microsoft YaHei UI',sans-serif" letter-spacing="-1.5">12.8</text>
+<text x="160" y="679" font-size="11" font-weight="500" fill="#B7B1A4" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">MB/s</text>
+<rect x="24" y="703" width="172" height="3" fill="#1E3EFF"/>
+<text x="24" y="728" font-size="10.5" font-weight="400" fill="#9E988C">↓ 下载</text>
+<text x="196" y="728" font-size="10.5" font-weight="400" fill="#B1AA9D" text-anchor="end" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">↑ 0.8 MB/s</text>
+<line x1="24" y1="760" x2="196" y2="760" stroke="#38352F" stroke-width="1"/>
+<text x="24" y="786" font-size="10.5" font-weight="400" fill="#969085">D: 下载目录</text>
+<text x="196" y="786" font-size="11" font-weight="400" fill="#C6C0B4" text-anchor="end">剩余 412 GB</text>
+<rect x="24" y="797" width="172" height="4" fill="#34322D"/>
+<rect x="24" y="797" width="126" height="4" fill="#1E3EFF"/>
+<text x="24" y="861" font-size="12.5" font-weight="500" fill="#C6C0B4">设置</text>
+<text x="196" y="861" font-size="10" font-weight="400" fill="#807B72" text-anchor="end" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">Ctrl+,</text>
+<text x="264" y="30" font-size="9.5" font-weight="600" fill="#6B655B" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace" letter-spacing="1.4">TRANSFER DESK   /   QUEUE 01   /   2026.12</text>
+<path d="M1354 27h12" stroke="#686056" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1388" y="22" width="10" height="10" rx="0" fill="none" stroke="#686056" stroke-width="1.4"/>
+<path d="M1416 22l10 10m0-10l-10 10" stroke="#686056" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="264" y="92" font-size="46" font-weight="700" fill="#151515" letter-spacing="-0.8">下载队列</text>
+<line x1="534" y1="55" x2="534" y2="101" stroke="#151515" stroke-width="1.5"/>
+<text x="554" y="72" font-size="9.5" font-weight="600" fill="#777064" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace" letter-spacing="1.4">QUEUE STATUS</text>
+<text x="554" y="96" font-size="17" font-weight="600" fill="#151515">4 个进行中  /  12 个任务</text>
+<text x="976" y="82" font-size="12.5" font-weight="600" fill="#37342F" text-anchor="end">媒体嗅探</text>
+<rect x="924" y="89" width="52" height="2" fill="#1E3EFF"/>
+<line x1="264" y1="126" x2="1400" y2="126" stroke="#151515" stroke-width="2"/>
+<rect x="1036" y="48" width="322" height="42" fill="#FBF8F1" stroke="#151515" stroke-width="1.5"/>
+<text x="1054" y="74" font-size="12.5" font-weight="400" fill="#787267">搜索文件名 / 链接 / 错误</text>
+<rect x="1358" y="48" width="42" height="42" fill="#1E3EFF"/>
+<circle cx="1372" cy="64" r="5.3" fill="none" stroke="#FFFFFF" stroke-width="1.7"/>
+<path d="M1375.9 67.9l5 5" stroke="#FFFFFF" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="264" y="144" width="150" height="42" fill="#1E3EFF"/>
+<text x="281" y="171" font-size="13.5" font-weight="700" fill="#FFFFFF">＋  新建任务</text>
+<rect x="424" y="144" width="110" height="42" fill="#F2EEE4" stroke="#151515" stroke-width="1.5"/>
+<text x="479" y="171" font-size="13" font-weight="500" fill="#151515" text-anchor="middle">BT 下载</text>
+<path d="M566 158l11 6-11 7z" stroke="#2D2B27" stroke-width="1.55" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="583" y="170" font-size="12.5" font-weight="500" fill="#34312C">开始</text>
+<path d="M642 158v13" stroke="#2D2B27" stroke-width="1.55" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M648 158v13" stroke="#2D2B27" stroke-width="1.55" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="659" y="170" font-size="12.5" font-weight="500" fill="#34312C">暂停</text>
+<path d="M718 162h12" stroke="#2D2B27" stroke-width="1.55" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M721 162v-4h6v4" stroke="#2D2B27" stroke-width="1.55" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M720 163l1 10h8l1-10" stroke="#2D2B27" stroke-width="1.55" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="734" y="170" font-size="12.5" font-weight="500" fill="#34312C">删除</text>
+<path d="M804 163h6l2 3h9v10h-17z" stroke="#2D2B27" stroke-width="1.55" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="821" y="170" font-size="12.5" font-weight="500" fill="#34312C">打开文件夹</text>
+<rect x="1244" y="147" width="74" height="36" fill="#F2EEE4" stroke="#151515" stroke-width="1.3"/>
+<text x="1281" y="170" font-size="11.3" font-weight="500" fill="#151515" text-anchor="middle">全部开始</text>
+<rect x="1326" y="147" width="74" height="36" fill="#F2EEE4" stroke="#151515" stroke-width="1.3"/>
+<text x="1363" y="170" font-size="11.3" font-weight="500" fill="#151515" text-anchor="middle">全部暂停</text>
+<rect x="264" y="204" width="1136" height="608" fill="#FBF8F1"/>
+<rect x="264" y="204" width="1136" height="38" fill="#151515"/>
+<text x="340" y="227" font-size="10.3" font-weight="600" fill="#EEE8DB" letter-spacing="0.4">任务 / 来源</text>
+<text x="780" y="227" font-size="10.3" font-weight="600" fill="#EEE8DB" letter-spacing="0.4">进度</text>
+<text x="970" y="227" font-size="10.3" font-weight="600" fill="#EEE8DB" letter-spacing="0.4">速度</text>
+<text x="1090" y="227" font-size="10.3" font-weight="600" fill="#EEE8DB" letter-spacing="0.4">剩余</text>
+<text x="1190" y="227" font-size="10.3" font-weight="600" fill="#EEE8DB" letter-spacing="0.4">状态</text>
+<text x="1374" y="227" font-size="12" font-weight="400" fill="#D8D0C1" text-anchor="end">↕</text>
+<rect x="264" y="320" width="1136" height="78" fill="#E8EBFF"/>
+<rect x="264" y="320" width="4" height="78" fill="#1E3EFF"/>
+<rect x="290" y="263" width="36" height="36" fill="#F5F0E6" stroke="#C9C0B2" stroke-width="1.3"/>
+<circle cx="308" cy="281" r="7.5" fill="none" stroke="#2E4CFF" stroke-width="1.5"/>
+<ellipse cx="308" cy="281" rx="3.4" ry="7.5" fill="none" stroke="#2E4CFF" stroke-width="1.3"/>
+<line x1="301" y1="281" x2="315" y2="281" stroke="#2E4CFF" stroke-width="1.3"/>
+<text x="340" y="273" font-size="14.5" font-weight="700" fill="#151515">ubuntu-24.04.2-desktop-amd64.iso</text>
+<text x="340" y="293" font-size="10.8" font-weight="400" fill="#655F56">HTTP  ·  releases.ubuntu.com  ·  16 线程</text>
+<rect x="780" y="274" width="140" height="6" fill="#DCD4C6"/>
+<rect x="780" y="274" width="109.2" height="6" fill="#1E3EFF"/>
+<text x="932" y="280" font-size="11.5" font-weight="500" fill="#151515" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">78%</text>
+<text x="970" y="280" font-size="12.5" font-weight="500" fill="#151515" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">11.2 MB/s</text>
+<text x="1090" y="280" font-size="12" font-weight="400" fill="#5E594F" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">02:05</text>
+<circle cx="1190" cy="276" r="3.2" fill="#1E3EFF"/>
+<text x="1202" y="280" font-size="12" font-weight="700" fill="#1E3EFF">下载中</text>
+<line x1="290" y1="320" x2="1374" y2="320" stroke="#D9D1C3" stroke-width="1"/>
+<rect x="290" y="341" width="36" height="36" fill="#1E3EFF" stroke="#1E3EFF" stroke-width="1.3"/>
+<path d="M301 353v5a7 7 0 0 0 14 0v-5" stroke="#FFFFFF" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="301" y1="358" x2="306" y2="358" stroke="#FFFFFF" stroke-width="1.8"/>
+<line x1="310" y1="358" x2="315" y2="358" stroke="#FFFFFF" stroke-width="1.8"/>
+<text x="340" y="351" font-size="14.5" font-weight="700" fill="#151515">The.Last.Harvest.2160p.HDR.mkv</text>
+<text x="340" y="371" font-size="10.8" font-weight="400" fill="#465290">BitTorrent  ·  健康 41↑ / 86↓  ·  仅加密连接</text>
+<rect x="780" y="352" width="140" height="6" fill="#DCD4C6"/>
+<rect x="780" y="352" width="58.8" height="6" fill="#1E3EFF"/>
+<text x="932" y="358" font-size="11.5" font-weight="500" fill="#151515" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">42%</text>
+<text x="970" y="358" font-size="12.5" font-weight="500" fill="#151515" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">1.4 MB/s</text>
+<text x="1090" y="358" font-size="12" font-weight="400" fill="#5E594F" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">28:14</text>
+<circle cx="1190" cy="354" r="3.2" fill="#1E3EFF"/>
+<text x="1202" y="358" font-size="12" font-weight="700" fill="#1E3EFF">下载中</text>
+<line x1="290" y1="398" x2="1374" y2="398" stroke="#D9D1C3" stroke-width="1"/>
+<rect x="290" y="419" width="36" height="36" fill="#F5F0E6" stroke="#C9C0B2" stroke-width="1.3"/>
+<circle cx="308" cy="437" r="7.5" fill="none" stroke="#B8660C" stroke-width="1.5"/>
+<ellipse cx="308" cy="437" rx="3.4" ry="7.5" fill="none" stroke="#B8660C" stroke-width="1.3"/>
+<line x1="301" y1="437" x2="315" y2="437" stroke="#B8660C" stroke-width="1.3"/>
+<text x="340" y="429" font-size="14.5" font-weight="700" fill="#151515">Whispers.in.the.Woods.2024.1080p.mkv</text>
+<text x="340" y="449" font-size="10.8" font-weight="400" fill="#655F56">HTTP  ·  mirror.archive.org  ·  8 线程</text>
+<rect x="780" y="430" width="140" height="6" fill="#DCD4C6"/>
+<rect x="780" y="430" width="88.2" height="6" fill="#B8660C"/>
+<text x="932" y="436" font-size="11.5" font-weight="500" fill="#151515" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">63%</text>
+<text x="970" y="436" font-size="12.5" font-weight="500" fill="#625D54" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">—</text>
+<text x="1090" y="436" font-size="12" font-weight="400" fill="#5E594F" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">—</text>
+<circle cx="1190" cy="432" r="3.2" fill="#B8660C"/>
+<text x="1202" y="436" font-size="12" font-weight="700" fill="#B8660C">已暂停</text>
+<line x1="290" y1="476" x2="1374" y2="476" stroke="#D9D1C3" stroke-width="1"/>
+<rect x="290" y="497" width="36" height="36" fill="#F5F0E6" stroke="#C9C0B2" stroke-width="1.3"/>
+<circle cx="308" cy="515" r="7.5" fill="none" stroke="#0C7C5B" stroke-width="1.5"/>
+<ellipse cx="308" cy="515" rx="3.4" ry="7.5" fill="none" stroke="#0C7C5B" stroke-width="1.3"/>
+<line x1="301" y1="515" x2="315" y2="515" stroke="#0C7C5B" stroke-width="1.3"/>
+<text x="340" y="507" font-size="14.5" font-weight="700" fill="#151515">Archive_2026_Q4_project.zip</text>
+<text x="340" y="527" font-size="10.8" font-weight="400" fill="#655F56">HTTP  ·  1.24 GB  ·  用时 03:12</text>
+<rect x="780" y="508" width="140" height="6" fill="#DCD4C6"/>
+<rect x="780" y="508" width="140.0" height="6" fill="#0C7C5B"/>
+<text x="932" y="514" font-size="11.5" font-weight="500" fill="#151515" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">100%</text>
+<text x="970" y="514" font-size="12.5" font-weight="500" fill="#625D54" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">—</text>
+<text x="1090" y="514" font-size="12" font-weight="400" fill="#5E594F" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">—</text>
+<circle cx="1190" cy="510" r="3.2" fill="#0C7C5B"/>
+<text x="1202" y="514" font-size="12" font-weight="700" fill="#0C7C5B">已完成</text>
+<line x1="290" y1="554" x2="1374" y2="554" stroke="#D9D1C3" stroke-width="1"/>
+<rect x="290" y="575" width="36" height="36" fill="#F5F0E6" stroke="#C9C0B2" stroke-width="1.3"/>
+<path d="M304 587l10 6-10 6z" fill="#D13E31"/>
+<text x="340" y="585" font-size="14.5" font-weight="700" fill="#151515">Ocean_Documentary_S01E04_1080p.mp4</text>
+<text x="340" y="605" font-size="10.8" font-weight="400" fill="#A33E34">HLS  ·  403 Forbidden  ·  重试已用尽</text>
+<rect x="780" y="586" width="140" height="6" fill="#DCD4C6"/>
+<rect x="780" y="586" width="50.4" height="6" fill="#D13E31"/>
+<text x="932" y="592" font-size="11.5" font-weight="500" fill="#151515" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">36%</text>
+<text x="970" y="592" font-size="12.5" font-weight="500" fill="#625D54" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">0 B/s</text>
+<text x="1090" y="592" font-size="12" font-weight="400" fill="#5E594F" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">—</text>
+<circle cx="1190" cy="588" r="3.2" fill="#D13E31"/>
+<text x="1202" y="592" font-size="12" font-weight="700" fill="#D13E31">下载失败</text>
+<rect x="265" y="632" width="1134" height="180" fill="#E9ECF8"/>
+<line x1="264" y1="632" x2="1400" y2="632" stroke="#151515" stroke-width="1.4"/>
+<text x="292" y="661" font-size="13.5" font-weight="700" fill="#151515">对等连接</text>
+<rect x="376" y="648" width="42" height="19" fill="#1E3EFF"/>
+<text x="397" y="661" font-size="9" font-weight="600" fill="#FFFFFF" text-anchor="middle" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">LIVE</text>
+<text x="432" y="661" font-size="11" font-weight="400" fill="#4D5470">84 个节点  ·  12 已连接</text>
+<text x="1392" y="661" font-size="11.3" font-weight="500" fill="#565B74" text-anchor="end" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">↑ 0.8 MB/s</text>
+<text x="1284" y="661" font-size="11.3" font-weight="600" fill="#1E3EFF" text-anchor="end" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">↓ 1.4 MB/s</text>
+<line x1="292" y1="675" x2="1372" y2="675" stroke="#C2C8E3" stroke-width="1"/>
+<text x="292" y="697" font-size="10.3" font-weight="600" fill="#5B617C">地址</text>
+<text x="408" y="697" font-size="10.3" font-weight="600" fill="#5B617C">端口</text>
+<text x="472" y="697" font-size="10.3" font-weight="600" fill="#5B617C">客户端</text>
+<text x="640" y="697" font-size="10.3" font-weight="600" fill="#5B617C">方向</text>
+<text x="708" y="697" font-size="10.3" font-weight="600" fill="#5B617C">加密</text>
+<text x="792" y="697" font-size="10.3" font-weight="600" fill="#5B617C">标志</text>
+<text x="870" y="697" font-size="10.3" font-weight="600" fill="#5B617C">进度</text>
+<text x="956" y="697" font-size="10.3" font-weight="600" fill="#5B617C">下载</text>
+<text x="1070" y="697" font-size="10.3" font-weight="600" fill="#5B617C">上传</text>
+<text x="292" y="723" font-size="10.8" font-weight="400" fill="#22263E" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">192.0.2.41</text>
+<text x="408" y="723" font-size="10.8" font-weight="400" fill="#343A52" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">51413</text>
+<text x="472" y="723" font-size="10.8" font-weight="400" fill="#343A52">qBittorrent 5.0.3</text>
+<text x="640" y="723" font-size="10.8" font-weight="400" fill="#343A52">入站</text>
+<text x="708" y="723" font-size="10.8" font-weight="400" fill="#343A52">RC4Full</text>
+<text x="792" y="723" font-size="10.8" font-weight="400" fill="#343A52">—</text>
+<text x="870" y="723" font-size="10.8" font-weight="400" fill="#343A52" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">42.0%</text>
+<text x="956" y="723" font-size="10.8" font-weight="400" fill="#343A52" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">412 KB/s</text>
+<text x="1070" y="723" font-size="10.8" font-weight="400" fill="#343A52" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">36 KB/s</text>
+<text x="292" y="748" font-size="10.8" font-weight="400" fill="#22263E" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">198.51.100.24</text>
+<text x="408" y="748" font-size="10.8" font-weight="400" fill="#343A52" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">6881</text>
+<text x="472" y="748" font-size="10.8" font-weight="400" fill="#343A52">Transmission 4.0.6</text>
+<text x="640" y="748" font-size="10.8" font-weight="400" fill="#343A52">出站</text>
+<text x="708" y="748" font-size="10.8" font-weight="400" fill="#343A52">RC4Full</text>
+<text x="792" y="748" font-size="10.8" font-weight="400" fill="#343A52">感兴趣</text>
+<text x="870" y="748" font-size="10.8" font-weight="400" fill="#343A52" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">87.4%</text>
+<text x="956" y="748" font-size="10.8" font-weight="400" fill="#343A52" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">96 KB/s</text>
+<text x="1070" y="748" font-size="10.8" font-weight="400" fill="#343A52" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">12 KB/s</text>
+<text x="292" y="773" font-size="10.8" font-weight="400" fill="#22263E" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">203.0.113.77</text>
+<text x="408" y="773" font-size="10.8" font-weight="400" fill="#343A52" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">52361</text>
+<text x="472" y="773" font-size="10.8" font-weight="400" fill="#343A52">libtorrent 2.0</text>
+<text x="640" y="773" font-size="10.8" font-weight="400" fill="#343A52">入站</text>
+<text x="708" y="773" font-size="10.8" font-weight="400" fill="#343A52">RC4Full</text>
+<text x="792" y="773" font-size="10.8" font-weight="400" fill="#343A52">种子</text>
+<text x="870" y="773" font-size="10.8" font-weight="400" fill="#343A52" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">100.0%</text>
+<text x="956" y="773" font-size="10.8" font-weight="400" fill="#343A52" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">0 B/s</text>
+<text x="1070" y="773" font-size="10.8" font-weight="400" fill="#343A52" font-family="'Cascadia Mono','Consolas','Microsoft YaHei UI',monospace">128 KB/s</text>
+<text x="292" y="799" font-size="10.3" font-weight="400" fill="#606782">每秒刷新一次  ·  来源 tracker / DHT / PeX / 本地发现</text>
+<text x="1372" y="799" font-size="10.8" font-weight="600" fill="#1E3EFF" text-anchor="end">收起</text>
+<rect x="264" y="204" width="1136" height="608" fill="none" stroke="#151515" stroke-width="1.5"/>
+<line x1="264" y1="834" x2="1400" y2="834" stroke="#151515" stroke-width="1.5"/>
+<text x="264" y="858" font-size="11" font-weight="400" fill="#625C53">自动保存已开启  ·  最近检查 09:41  ·  8 个等待</text>
+<text x="1400" y="858" font-size="11" font-weight="400" fill="#625C53" text-anchor="end">D: 下载目录  ·  剩余 412 GB</text>
+<text x="1036" y="858" font-size="11" font-weight="700" fill="#1E3EFF" text-anchor="end">总速度 12.8 MB/s</text>
+</svg>
