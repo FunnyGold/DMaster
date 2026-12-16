@@ -179,14 +179,15 @@ $settingsPath = Join-Path $app 'data\settings.json'
 [IO.File]::WriteAllText($settingsPath, ($cfg | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
 
 # 隔离假任务：仅用于检查新任务表能否正确显示多行/不同状态；不联网。
-$names = @('ubuntu-24.04.2-desktop-amd64.iso', 'Archive_2026_Q4.zip', 'Ocean_Documentary_S01E04.mp4', 'Whispers.in.the.Woods.2024.1080p.mkv')
+$names = @('ubuntu-24.04.2-desktop-amd64.iso', 'Archive_2026_Q4.zip', 'Ocean_Documentary_S01E04.mp4', 'Whispers.in.the.Woods.2024.1080p.mkv', 'Sample_Linux_ISO_2026.iso')
 foreach ($n in $names) { [IO.File]::WriteAllText((Join-Path $dl $n), 'DMaster UI smoke dummy file') }
 $now = (Get-Date).ToString('o')
 $tasks = @(
     @{ Id = 'smoke-1'; Url = 'https://releases.example.invalid/ubuntu-24.04.2-desktop-amd64.iso'; TargetFolder = $dl; Threads = 16; Mode = 0; Kind = 0; State = 4; TotalBytes = 6200000000; DownloadedBytes = 6200000000; FilePath = (Join-Path $dl $names[0]); SpeedLimitKB = 0; CreatedAt = $now },
     @{ Id = 'smoke-2'; Url = 'https://archive.example.invalid/Archive_2026_Q4.zip'; TargetFolder = $dl; Threads = 8; Mode = 0; Kind = 0; State = 4; TotalBytes = 1240000000; DownloadedBytes = 1240000000; FilePath = (Join-Path $dl $names[1]); SpeedLimitKB = 0; CreatedAt = $now },
     @{ Id = 'smoke-3'; Url = 'https://stream.example.invalid/Ocean_Documentary_S01E04.mp4'; TargetFolder = $dl; Threads = 6; Mode = 1; Kind = 0; State = 5; TotalBytes = 838860800; DownloadedBytes = 301989888; Error = '403 Forbidden'; FilePath = (Join-Path $dl $names[2]); SpeedLimitKB = 0; CreatedAt = $now },
-    @{ Id = 'smoke-4'; Url = 'https://mirror.example.invalid/sample-whispers-2024-1080p.mkv'; TargetFolder = $dl; Threads = 8; Mode = 1; Kind = 0; State = 3; TotalBytes = 2684354560; DownloadedBytes = 1691143373; FilePath = (Join-Path $dl $names[3]); SpeedLimitKB = 0; CreatedAt = $now }
+    @{ Id = 'smoke-4'; Url = 'https://mirror.example.invalid/sample-whispers-2024-1080p.mkv'; TargetFolder = $dl; Threads = 8; Mode = 1; Kind = 0; State = 3; TotalBytes = 2684354560; DownloadedBytes = 1691143373; FilePath = (Join-Path $dl $names[3]); SpeedLimitKB = 0; CreatedAt = $now },
+    @{ Id = 'smoke-5'; Url = 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567'; TargetFolder = $dl; Threads = 8; Mode = 0; Kind = 1; State = 3; TotalBytes = 4600000000; DownloadedBytes = 1900000000; Magnet = 'magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567'; InfoHash = '0123456789abcdef0123456789abcdef01234567'; FilePath = (Join-Path $dl $names[4]); SpeedLimitKB = 0; CreatedAt = $now }
 )
 [IO.File]::WriteAllText((Join-Path $app 'data\tasks.json'), ($tasks | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false)))
 
@@ -213,7 +214,7 @@ try {
     }
     $rows = @()
     foreach ($e in (Get-All $main)) { try { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.DataItem') { $rows += $e } } catch {} }
-    Assert-True ($rows.Count -eq 4) "任务表显示 4 行（实际 $($rows.Count)）"
+    Assert-True ($rows.Count -eq 5) "任务表显示 5 行（实际 $($rows.Count)）"
     foreach ($n in $names) { Assert-True (@($rows | Where-Object { $_.Current.Name -like "$n*" }).Count -eq 1) "任务行可见：$n" }
     $firstRowTexts = @()
     foreach ($e in (Get-All ($rows | Where-Object { $_.Current.Name -like ($names[0] + '*') } | Select-Object -First 1))) {
@@ -250,7 +251,7 @@ try {
     $main = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
     $restoredRows = @()
     foreach ($e in (Get-All $main)) { try { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.DataItem') { $restoredRows += $e } } catch {} }
-    Assert-True ($restoredRows.Count -eq 4) '清空搜索后恢复 4 行任务'
+    Assert-True ($restoredRows.Count -eq 5) '清空搜索后恢复 5 行任务'
     $filterList = Find-ByAutomationId $main 'FilterList'
     foreach ($e in (Get-All $filterList)) {
         try {
@@ -273,6 +274,30 @@ try {
         } catch {}
     }
     Start-Sleep -Milliseconds 600
+
+    # BT 任务选中后打开对等连接抽屉；切回普通任务后收起
+    $main = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
+    $torrentRow = $null
+    foreach ($e in (Get-All $main)) {
+        try { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.DataItem' -and $e.Current.Name -like ($names[4] + '*')) { $torrentRow = $e } } catch {}
+    }
+    Assert-True ($null -ne $torrentRow) '找到 BT 任务行'
+    $torrentRow.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Start-Sleep -Milliseconds 900
+    $main = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
+    $peerTexts = @()
+    foreach ($e in (Get-All $main)) { try { if ($e.Current.Name) { $peerTexts += $e.Current.Name } } catch {} }
+    Assert-True (@($peerTexts | Where-Object { $_ -like '*当前没有连接*' }).Count -ge 1) '选中 BT 任务后显示对等连接抽屉（空连接态）'
+    $firstRow = $null
+    foreach ($e in (Get-All $main)) {
+        try { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.DataItem' -and $e.Current.Name -like ($names[0] + '*')) { $firstRow = $e } } catch {}
+    }
+    $firstRow.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Start-Sleep -Milliseconds 700
+    $main = [System.Windows.Automation.AutomationElement]::FromHandle($mainHwnd)
+    $afterPeer = @()
+    foreach ($e in (Get-All $main)) { try { if ($e.Current.Name) { $afterPeer += $e.Current.Name } } catch {} }
+    Assert-True (@($afterPeer | Where-Object { $_ -like '*当前没有连接*' }).Count -eq 0) '切回普通任务后对等连接抽屉收起'
 
     # ---------- 三种宽度：无可见控件越界 ----------
     foreach ($sz in @(@(1000,680), @(1180,680), @(1440,900), @(1360,840))) {
