@@ -56,10 +56,10 @@
             <!-- 两个选项做成按钮：比勾选框显眼，点一下切换，再点一下还原；代码设置 Accent/SoftBg 背景 -->
             <WrapPanel Margin="0,0,0,7">
                 <Button x:Name="UseLinkNameBtn" Content="用链接文字作文件名"
-                        Style="{StaticResource ToolButton}" Padding="11,6" FontSize="12" Margin="0" Click="ToggleLinkName_Click"
+                        Style="{StaticResource Swiss.ToggleButton}" Margin="0" Click="ToggleLinkName_Click"
                         ToolTip="把上面的链接文字当作文件名，扩展名保持不变"/>
                 <Button x:Name="UsePageDateBtn" Content="文件名前加日期"
-                        Style="{StaticResource ToolButton}" Padding="11,6" FontSize="12" Margin="7,0,0,0" Visibility="Collapsed"
+                        Style="{StaticResource Swiss.ToggleButton}" Margin="7,0,0,0" Visibility="Collapsed"
                         Click="TogglePageDate_Click" ToolTip="在文件名前面加上页面上的发布日期"/>
             </WrapPanel>
 

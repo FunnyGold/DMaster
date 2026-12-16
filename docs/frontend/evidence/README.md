@@ -14,5 +14,6 @@
 | `swiss-addtask-light.png` | 「新建下载任务」精修模态窗 | 640×581 |
 | `swiss-btadd-light.png` | 「BT 下载」精修模态窗 | 700×560 |
 | `swiss-notification-light.png` | 完成通知 · 墨色底/纸白字/完成状态竖条（透明层边缘被 PrintWindow 打印为黑） | 396×96 |
+| `swiss-promptdownload-light.png` | 精修后的浏览器下载确认窗（切换「用链接文字作文件名」为 ON 后） | 640×588 |
 
 说明：当前模型不能直接看图，以上实拍以 UIA 控件树、Win32 PrintWindow、关键像素颜色与控制边界断言验证；最终视觉观感需用户在运行界面或这些截图/评审页中确认。完整过程与断言数见 [验证与变更记录](../2026-12-17-瑞士纸张-验证与变更记录.md)。
