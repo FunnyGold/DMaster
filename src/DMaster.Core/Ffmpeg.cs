@@ -66,6 +66,33 @@ public static class Ffmpeg
             "-c", "copy",
             "-bsf:a", "aac_adtstoasc");
 
+    /// <summary>
+    /// 在目标目录里创建一个只属于本次任务的空临时输出文件，返回完整路径。
+    /// 用 FileMode.CreateNew + 随机 GUID 保证不会复用或覆盖目录里已有的文件；
+    /// 调用方成功后再落位，失败/取消时只删除这个由本次任务创建的临时文件。
+    /// </summary>
+    internal static string CreateExclusiveTempFile(string folder, string extension)
+    {
+        if (string.IsNullOrEmpty(folder)) folder = ".";
+        Directory.CreateDirectory(folder);
+
+        for (var i = 0; i < 16; i++)
+        {
+            var path = Path.Combine(folder, $".dmaster-{Guid.NewGuid():N}.tmp{extension}");
+            try
+            {
+                using var _ = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
+                return path;
+            }
+            catch (IOException) when (File.Exists(path))
+            {
+                // 极小概率撞名，换一个 GUID 重试
+            }
+        }
+
+        throw new IOException("无法创建 ffmpeg 的临时输出文件");
+    }
+
     private static async Task<(bool Ok, string Error)> RunAsync(
         string ffmpeg, string outputPath, CancellationToken ct, params string[] arguments)
     {
@@ -98,6 +125,11 @@ public static class Ffmpeg
             catch (OperationCanceledException)
             {
                 try { process.Kill(entireProcessTree: true); } catch { }
+                // 等进程真正退出再返回/抛出，避免调用方清理临时文件时还被 ffmpeg 占用
+                try { await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5)); } catch { }
+
+                if (ct.IsCancellationRequested) throw;
+
                 return (false, "合并超时");
             }
 

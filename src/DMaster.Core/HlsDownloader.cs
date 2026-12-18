@@ -401,35 +401,113 @@ public sealed class HlsDownloader
     /// </summary>
     private static async Task TryConvertAsync(DownloadTask task, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
+
         var ffmpeg = Ffmpeg.Locate();
         if (ffmpeg is null) return;
 
         var source = task.FilePath;
         var folder = Path.GetDirectoryName(source) ?? ".";
-        var target = FileNaming.EnsureUnique(
-            Path.Combine(folder, Path.GetFileNameWithoutExtension(source) + ".mp4"));
+        var stem = Path.GetFileNameWithoutExtension(source);
+        var desired = Path.Combine(folder, stem + ".mp4");
 
-        var (ok, _) = await Ffmpeg.RemuxAsync(ffmpeg, source, target, ct);
-
-        if (!ok)
-        {
-            try { if (File.Exists(target)) File.Delete(target); } catch { }
-
+        // “同名跳过”策略下正式目标已经存在：保持用户的 MP4 原样，也不转换，任务继续用已下好的 TS
+        if (FileNaming.ExistingAction == ExistingFileAction.Skip && File.Exists(desired))
             return;
-        }
 
+        string? temp = null;
         try
         {
-            File.Delete(source);
+            // ffmpeg -y 只能写本次任务独占的随机临时文件，绝不能直接写用户已存在的同名 MP4
+            temp = Ffmpeg.CreateExclusiveTempFile(folder, ".mp4");
+
+            var (ok, _) = await Ffmpeg.RemuxAsync(ffmpeg, source, temp, ct);
+            if (!ok) return;
+
+            ct.ThrowIfCancellationRequested();
+
+            // 只有 ffmpeg 成功且输出有效（非空）后才落位正式目标
+            if (!File.Exists(temp) || new FileInfo(temp).Length <= 0) return;
+
+            var target = PlaceConvertedFile(temp, desired);
+            if (target is null) return;
+
+            // temp 已被移走，不再由 finally 处理
+            temp = null;
+            var size = new FileInfo(target).Length;
+
+            // 正式 MP4 安全落位后再清理本次下载产生的 TS；删不掉就留着
+            try { File.Delete(source); } catch { }
+
+            FileNaming.Release(source);
+            task.FilePath = target;
+            task.TotalBytes = size;
+            task.DownloadedBytes = size;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch
         {
-            // 原文件被占用就留着，用户自己删
+            // 转换/落位失败不影响已经下好的 TS（任务仍算完成，只是保持 TS）
         }
+        finally
+        {
+            // 只删除本次任务独占创建的临时文件，绝不碰正式目标或用户原有文件
+            if (temp != null)
+            {
+                try { if (File.Exists(temp)) File.Delete(temp); } catch { }
+            }
+        }
+    }
 
-        task.FilePath = target;
-        task.TotalBytes = new FileInfo(target).Length;
-        task.DownloadedBytes = task.TotalBytes;
+    /// <summary>
+    /// 把转换成功的临时 MP4 按当前同名策略落位，失败返回 null（保持 TS）。
+    /// 临时文件与目标同目录，移动即原子改名；只有 ffmpeg 已成功时才可能替换正式目标。
+    /// </summary>
+    private static string? PlaceConvertedFile(string temp, string desired)
+    {
+        switch (FileNaming.ExistingAction)
+        {
+            case ExistingFileAction.Skip:
+                if (File.Exists(desired)) return null;
+                try
+                {
+                    File.Move(temp, desired, overwrite: false);
+                    return desired;
+                }
+                catch (IOException) when (File.Exists(desired))
+                {
+                    // 检查与移动之间目标被占：Skip 策略不覆盖，保留 TS
+                    return null;
+                }
+
+            case ExistingFileAction.Overwrite:
+                // 同目录改名替换；只有走到这里（ffmpeg 已成功且输出有效）才会替换已有同名文件
+                File.Move(temp, desired, overwrite: true);
+                return desired;
+
+            default:
+                // Rename：找一个不存在的安全名字，并用 File.Move(overwrite:false) 独占落位
+                for (var i = 0; i < 1000; i++)
+                {
+                    var candidate = FileNaming.Reserve(FileNaming.EnsureUnique(desired));
+                    try
+                    {
+                        File.Move(temp, candidate, overwrite: false);
+                        return candidate;
+                    }
+                    catch (IOException)
+                    {
+                        FileNaming.Release(candidate);
+                        if (File.Exists(candidate)) continue; // 刚被别人占用，换下一个序号
+                        throw;
+                    }
+                }
+
+                return null;
+        }
     }
 
     private async Task<byte[]> FetchSegmentAsync(
@@ -550,23 +628,25 @@ public sealed class HlsDownloader
 
     private static byte[] Decrypt(byte[] data, byte[] key, byte[] iv)
     {
+        if (data.Length == 0 || data.Length % 16 != 0)
+            throw new CryptographicException("AES-128 密文长度不是 16 字节的整数倍，无法解密");
+
         using var aes = Aes.Create();
         aes.Key = key;
         aes.IV = iv;
         aes.Mode = CipherMode.CBC;
+        aes.Padding = PaddingMode.PKCS7;
 
         try
         {
-            aes.Padding = PaddingMode.PKCS7;
             using var dec = aes.CreateDecryptor();
             return dec.TransformFinalBlock(data, 0, data.Length);
         }
-        catch (CryptographicException)
+        catch (CryptographicException ex)
         {
-            // 少数流没有 PKCS7 填充
-            aes.Padding = PaddingMode.None;
-            using var dec = aes.CreateDecryptor();
-            return dec.TransformFinalBlock(data, 0, data.Length);
+            // 填充错误说明密钥不对或密文损坏：严格失败，交给分段重试/任务失败流程，
+            // 不再退回 PaddingMode.None 把乱码当成成功结果。
+            throw new CryptographicException("AES-128 分段解密失败（密钥不匹配或密文损坏）", ex);
         }
     }
 

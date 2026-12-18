@@ -487,8 +487,11 @@ public sealed class DownloadEngine
 
                 if (resp.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
                 {
-                    if (!unknown) seg.Done = seg.Length;
-                    return;
+                    // 服务器说请求起点越界，通常是文件变了或本地断点记录失效。
+                    // 绝不能把它当成“这一段已经下完”，否则其余分段会被跳过，最后合出一个
+                    // 零填充/损坏的假成品。抛出去交给重试/失败流程，正式文件不会被落位。
+                    var requested = unknown ? "（未带 Range）" : $"{pos}-{seg.End}";
+                    throw new IOException($"服务器返回 HTTP 416（请求范围 {requested} 超出服务器上的文件范围），无法继续下载该分段");
                 }
 
                 // 请求里带了 Range，服务器却整份回 200：它并不真的支持分段。
@@ -522,6 +525,12 @@ public sealed class DownloadEngine
                     throw new HttpRequestException($"HTTP {code} {resp.ReasonPhrase}");
                 }
 
+                // 206 必须真的对应我们请求的区间：起点、终点、总长和响应长度都要对得上。
+                // 有的服务器/中间层会回一个错位的 206（甚至总长都变了），照单全收会把
+                // 别的区间写进分段、或者拼出长度不对的成品，所以这里直接按协议错误处理。
+                if (range != null && resp.StatusCode == HttpStatusCode.PartialContent)
+                    ValidatePartialContent(resp, task, pos, seg.End);
+
                 await using var stream = await resp.Content.ReadAsStreamAsync(ct);
 
                 var buffer = ArrayPool<byte>.Shared.Rent(settings.BufferSize);
@@ -540,7 +549,13 @@ public sealed class DownloadEngine
 
                     while (true)
                     {
-                        var n = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length), ct)
+                        // 写入不能越过本分段的剩余量：哪怕服务器多给了字节，也只
+                        // 读到 seg.End 为止，绝不让 seg.Done 超过 seg.Length。
+                        var remaining = unknown ? long.MaxValue : seg.Length - seg.Done;
+                        if (remaining <= 0) break;
+
+                        var want = (int)Math.Min(buffer.Length, remaining);
+                        var n = await stream.ReadAsync(buffer.AsMemory(0, want), ct)
                             .AsTask().WaitAsync(TimeSpan.FromSeconds(30), ct);
                         if (n <= 0) break;
 
@@ -599,6 +614,44 @@ public sealed class DownloadEngine
                 var hint = ex is RetryAfterException ra ? ra.Delay : (TimeSpan?)null;
                 await Task.Delay(DownloadErrors.NextDelay(attempt, hint), ct);
             }
+        }
+    }
+
+    /// <summary>
+    /// 校验 206 的 Content-Range：必须是 bytes 单位，起点/终点与请求区间一致，
+    /// 总长与任务记录一致，Content-Length（若有）与区间长度一致。
+    /// 不匹配时抛 IOException，由分段重试/失败流程处理。
+    /// </summary>
+    private static void ValidatePartialContent(
+        HttpResponseMessage resp, DownloadTask task, long requestedStart, long requestedEnd)
+    {
+        var range = resp.Content.Headers.ContentRange;
+
+        if (range is null || !range.HasRange
+            || !string.Equals(range.Unit, "bytes", StringComparison.OrdinalIgnoreCase)
+            || range.From is not { } from || range.To is not { } to)
+        {
+            throw new IOException(
+                $"服务器返回 206，但 Content-Range 缺失或格式无效（{range?.ToString() ?? "无"}），无法确认返回的是请求的区间");
+        }
+
+        if (from != requestedStart || to != requestedEnd)
+        {
+            throw new IOException(
+                $"服务器返回的 Content-Range（{from}-{to}）与请求的分段区间（{requestedStart}-{requestedEnd}）不一致");
+        }
+
+        if (task.TotalBytes > 0 && (range.Length is not { } total || total != task.TotalBytes))
+        {
+            var actual = range.Length?.ToString() ?? "未知";
+            throw new IOException(
+                $"服务器返回的 Content-Range 总长（{actual}）与任务记录的总长（{task.TotalBytes}）不一致");
+        }
+
+        if (resp.Content.Headers.ContentLength is { } length && length != to - from + 1)
+        {
+            throw new IOException(
+                $"服务器返回的 Content-Length（{length}）与 Content-Range 区间长度（{to - from + 1}）不一致");
         }
     }
 

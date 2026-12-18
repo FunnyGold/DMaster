@@ -44,16 +44,26 @@ internal static class Program
         Console.WriteLine($"测试目录: {root}");
 
         var failed = 0;
+        var total = 0;
+        var passed = 0;
+
+        async Task RunCase(Func<Task<int>> run)
+        {
+            total++;
+            var bad = await run();
+            if (bad == 0) passed++;
+            else failed += bad;
+        }
 
         await using (var server = new RangeServer(data, supportRange: true))
         {
-            failed += await TestMultiThread(server, root, expectedHash);
-            failed += await TestPauseResume(server, root, expectedHash);
+            await RunCase(() => TestMultiThread(server, root, expectedHash));
+            await RunCase(() => TestPauseResume(server, root, expectedHash));
         }
 
         await using (var server = new RangeServer(data, supportRange: false))
         {
-            failed += await TestSingleStream(server, root, expectedHash);
+            await RunCase(() => TestSingleStream(server, root, expectedHash));
         }
 
         // HLS：明文 + AES-128 加密各测一次
@@ -62,29 +72,52 @@ internal static class Program
         var hlsHash = Convert.ToHexString(SHA256.HashData(hlsData));
 
         using (var hls = new HlsServer(hlsData, encrypt: false))
-            failed += await TestHls(hls, root, hlsHash, "4", encrypt: false);
+            await RunCase(() => TestHls(hls, root, hlsHash, "4", encrypt: false));
 
         using (var hls = new HlsServer(hlsData, encrypt: true))
-            failed += await TestHls(hls, root, hlsHash, "5", encrypt: true);
+            await RunCase(() => TestHls(hls, root, hlsHash, "5", encrypt: true));
 
         // DASH：$Number$ 双轨；$Time$ 时间线
         using (var dash = DashServer.CreateNumberTemplate())
-            failed += await TestDash(dash, root, "6", "双轨 + $Number$ 模板");
+            await RunCase(() => TestDash(dash, root, "6", "双轨 + $Number$ 模板"));
 
         using (var dash = DashServer.CreateTimeline())
-            failed += await TestDash(dash, root, "7", "$Time$ + SegmentTimeline");
+            await RunCase(() => TestDash(dash, root, "7", "$Time$ + SegmentTimeline"));
 
         using (var dash = DashServer.CreateNumberTemplate())
-            failed += await TestDashMerge(dash, root, "8");
+            await RunCase(() => TestDashMerge(dash, root, "8"));
 
         using (var hls = new HlsServer(hlsData, encrypt: false))
-            failed += await TestHlsConvert(hls, root, hlsHash, "9");
+            await RunCase(() => TestHlsConvert(hls, root, hlsHash, "9"));
 
         using (var dash = DashServer.CreateNumberTemplate())
-            failed += await TestDashQuality(dash, root, "10");
+            await RunCase(() => TestDashQuality(dash, root, "10"));
+
+        // 回归：416 / Content-Range 校验 / 转换与合并的哨兵保护 / AES 严格填充
+        await using (var server = new RangeServer(data, supportRange: true, fault: RangeServerFault.RejectSegmentRanges))
+            await RunCase(() => TestReject416(server, root, expectedHash, "11"));
+
+        await using (var server = new RangeServer(data, supportRange: true, fault: RangeServerFault.WrongRangeStart))
+            await RunCase(() => TestInvalidContentRange(server, root, expectedHash, "12", "Content-Range 起点与请求不一致"));
+
+        await using (var server = new RangeServer(data, supportRange: true, fault: RangeServerFault.WrongRangeTotal))
+            await RunCase(() => TestInvalidContentRange(server, root, expectedHash, "13", "Content-Range 总长与探测不一致"));
+
+        using (var hls = new HlsServer(hlsData, encrypt: false))
+            await RunCase(() => TestHlsConvertSentinel(hls, root, hlsHash, "14"));
+
+        using (var hls = new HlsServer(hlsData, encrypt: false))
+            await RunCase(() => TestHlsConvertFailureKeepsExisting(hls, root, hlsHash, "15"));
+
+        using (var dash = DashServer.CreateNumberTemplate())
+            await RunCase(() => TestDashMergeSentinel(dash, root, "16"));
+
+        using (var badHls = new BadPaddingHlsServer())
+            await RunCase(() => TestBadAesPadding(badHls, root, "17"));
 
         try { Directory.Delete(root, true); } catch { }
 
+        Console.WriteLine($"\n测试汇总：通过 {passed}/{total} 项，失败 {failed} 项");
         Console.WriteLine(failed == 0 ? "全部测试通过 ✔" : $"有 {failed} 项测试失败 ✘");
         return failed == 0 ? 0 : 1;
     }
@@ -396,6 +429,281 @@ internal static class Program
         }
     }
 
+    // [11] 探测 206 正常、实际分段请求返回 416：绝不能把分段标记完成并产出假成品
+    private static async Task<int> TestReject416(RangeServer server, string root, string expectedHash, string label)
+    {
+        Console.WriteLine($"\n[{label}] 探测 206 正常、分段请求 416：不能当作完成 …");
+
+        var dir = Path.Combine(root, "range416");
+        var (manager, settings) = CreateManager(dir);
+        settings.MaxRetries = 1; // 缩短等待，仍走完整重试/失败流程
+        manager.ApplySettings();
+
+        try
+        {
+            var task = NewTask(server.Url("/file.bin"), dir, 8);
+            manager.Tasks.Add(task);
+            manager.Start(task);
+
+            await WaitAsync(() => task.State is TaskState.Completed or TaskState.Failed or TaskState.Paused, 60_000);
+
+            var finalExists = !string.IsNullOrEmpty(task.FilePath) && File.Exists(task.FilePath);
+            var finalOk = finalExists && VerifyFile(task.FilePath, expectedHash);
+            var hasIncompleteSegment = task.Segments.Any(s => s.Length > 0 && s.Done < s.Length);
+            var ok = task.State is TaskState.Failed or TaskState.Paused
+                     && !finalOk && !finalExists && hasIncompleteSegment;
+
+            Console.WriteLine($"  状态：{task.State}，错误：{task.Error}");
+            Console.WriteLine($"  正式文件存在：{finalExists}，仍有未完成分段：{hasIncompleteSegment}");
+            Console.WriteLine(ok ? "  ✔ 416 进入失败流程，未产出假成品" : "  ✘ 仍被误判为成功或产出了成品");
+            return ok ? 0 : 1;
+        }
+        finally
+        {
+            manager.Dispose();
+        }
+    }
+
+    // [12]/[13] 206 的 Content-Range 与请求不匹配：应报错而不是照单全收
+    private static async Task<int> TestInvalidContentRange(
+        RangeServer server, string root, string expectedHash, string label, string note)
+    {
+        Console.WriteLine($"\n[{label}] 206 的 {note}：应失败 …");
+
+        var dir = Path.Combine(root, "badrange-" + label);
+        var (manager, settings) = CreateManager(dir);
+        settings.MaxRetries = 1;
+        manager.ApplySettings();
+
+        try
+        {
+            var task = NewTask(server.Url("/file.bin"), dir, 8);
+            manager.Tasks.Add(task);
+            manager.Start(task);
+
+            await WaitAsync(() => task.State is TaskState.Completed or TaskState.Failed or TaskState.Paused, 60_000);
+
+            var finalExists = !string.IsNullOrEmpty(task.FilePath) && File.Exists(task.FilePath);
+            var finalOk = finalExists && VerifyFile(task.FilePath, expectedHash);
+            var ok = task.State is TaskState.Failed or TaskState.Paused && !finalOk && !finalExists;
+
+            Console.WriteLine($"  状态：{task.State}，错误：{task.Error}");
+            Console.WriteLine($"  正式文件存在：{finalExists}");
+            Console.WriteLine(ok ? "  ✔ 错位的 206 被判为失败，未产出成品" : "  ✘ 仍接受了错误的 Content-Range");
+            return ok ? 0 : 1;
+        }
+        finally
+        {
+            manager.Dispose();
+        }
+    }
+
+    // [14] HLS 转 mp4 时已有同名 foo.mp4：哨兵不能被覆盖/删除，新结果用安全名字落位
+    private static async Task<int> TestHlsConvertSentinel(HlsServer server, string root, string expectedHash, string label)
+    {
+        Console.WriteLine($"\n[{label}] HLS 转 mp4：已有同名 foo.mp4 哨兵保护 …");
+
+        var fake = FindFakeFfmpeg();
+        if (fake is null)
+        {
+            Console.WriteLine("  跳过：没找到自测用的 ffmpeg.exe（tools\\FakeFfmpeg 未构建）");
+            return 0;
+        }
+
+        var dir = Path.Combine(root, "hlsconvert-sentinel");
+        Directory.CreateDirectory(dir);
+        var sentinel = Path.Combine(dir, "foo.mp4");
+        var sentinelBytes = Encoding.UTF8.GetBytes("user-sentinel-mp4-" + Guid.NewGuid().ToString("N"));
+        await File.WriteAllBytesAsync(sentinel, sentinelBytes);
+
+        var (manager, _) = CreateManager(dir, convert: true);
+        var previousFfmpeg = Environment.GetEnvironmentVariable("DMASTER_FFMPEG");
+        var previousPolicy = FileNaming.ExistingAction;
+        Environment.SetEnvironmentVariable("DMASTER_FFMPEG", fake);
+        FileNaming.ExistingAction = ExistingFileAction.Rename;
+
+        try
+        {
+            var task = NewTask(server.MasterUrl, dir, 8);
+            task.FilePath = Path.Combine(dir, "foo.ts"); // 期望转换后的正式名为 foo.mp4
+            manager.Tasks.Add(task);
+            manager.Start(task);
+
+            await WaitAsync(() => task.State is TaskState.Completed or TaskState.Failed, 120_000);
+
+            var sentinelIntact = VerifyBytes(sentinel, sentinelBytes);
+            var taskPath = task.FilePath;
+            var isMp4 = taskPath.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase);
+            var notSentinel = !string.Equals(
+                Path.GetFullPath(taskPath), Path.GetFullPath(sentinel), StringComparison.OrdinalIgnoreCase);
+            var contentOk = VerifyFile(taskPath, expectedHash);
+            var tempCleaned = Directory.GetFiles(dir, "*.tmp*").Length == 0
+                              && Directory.GetFiles(dir, ".dmaster-*").Length == 0;
+            var tsGone = !File.Exists(Path.Combine(dir, "foo.ts"));
+
+            Console.WriteLine($"  状态：{task.State} {task.Error}");
+            Console.WriteLine($"  输出：{Path.GetFileName(taskPath)}，目录：{string.Join(", ", Directory.GetFiles(dir).Select(Path.GetFileName))}");
+            Console.WriteLine(sentinelIntact ? "  ✔ 原有 foo.mp4 哨兵未被改写/删除" : "  ✘ 原有 foo.mp4 被改写/删除");
+            Console.WriteLine(isMp4 && notSentinel && contentOk
+                ? "  ✔ 新 mp4 内容校验一致，任务 FilePath 已更新"
+                : "  ✘ 新 mp4 命名/内容不正确");
+            if (!tempCleaned) Console.WriteLine("  ✘ 有临时文件残留");
+            if (!tsGone) Console.WriteLine("  ✘ 转换成功后 TS 未清理");
+
+            return task.State == TaskState.Completed && sentinelIntact && isMp4 && notSentinel
+                   && contentOk && tempCleaned && tsGone ? 0 : 1;
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("DMASTER_FFMPEG", previousFfmpeg);
+            FileNaming.ExistingAction = previousPolicy;
+            manager.Dispose();
+        }
+    }
+
+    // [15] HLS 转换失败：即使处在 Overwrite 策略下，也不得删除已有 foo.mp4；只清理本次临时文件
+    private static async Task<int> TestHlsConvertFailureKeepsExisting(
+        HlsServer server, string root, string expectedHash, string label)
+    {
+        Console.WriteLine($"\n[{label}] HLS 转 mp4 失败：保留 TS 与已有 foo.mp4，只清理本次临时文件 …");
+
+        var dir = Path.Combine(root, "hlsconvert-failure");
+        Directory.CreateDirectory(dir);
+        var sentinel = Path.Combine(dir, "foo.mp4");
+        var sentinelBytes = Encoding.UTF8.GetBytes("user-sentinel-mp4-on-failure-" + Guid.NewGuid().ToString("N"));
+        await File.WriteAllBytesAsync(sentinel, sentinelBytes);
+
+        // 一个存在但必定失败的“ffmpeg”（.cmd 退出码 1；若当前环境不能直接启动 .cmd 也走失败分支）
+        var badFfmpeg = Path.Combine(dir, "bad-ffmpeg.cmd");
+        await File.WriteAllTextAsync(badFfmpeg, "@exit /b 1\r\n");
+
+        var (manager, _) = CreateManager(dir, convert: true);
+        var previousFfmpeg = Environment.GetEnvironmentVariable("DMASTER_FFMPEG");
+        var previousPolicy = FileNaming.ExistingAction;
+        Environment.SetEnvironmentVariable("DMASTER_FFMPEG", badFfmpeg);
+        FileNaming.ExistingAction = ExistingFileAction.Overwrite; // 旧实现会在失败时删掉已有 foo.mp4
+
+        try
+        {
+            var task = NewTask(server.MasterUrl, dir, 8);
+            task.FilePath = Path.Combine(dir, "foo.ts");
+            manager.Tasks.Add(task);
+            manager.Start(task);
+
+            await WaitAsync(() => task.State is TaskState.Completed or TaskState.Failed, 120_000);
+
+            var sentinelIntact = VerifyBytes(sentinel, sentinelBytes);
+            var tsOk = task.State == TaskState.Completed
+                       && task.FilePath.EndsWith(".ts", StringComparison.OrdinalIgnoreCase)
+                       && VerifyFile(task.FilePath, expectedHash);
+            var temps = Directory.GetFiles(dir, ".dmaster-*");
+
+            Console.WriteLine($"  状态：{task.State}，任务文件：{Path.GetFileName(task.FilePath)}");
+            Console.WriteLine(sentinelIntact ? "  ✔ 已有 foo.mp4 在转换失败后仍完整保留" : "  ✘ 已有 foo.mp4 被删除/改写");
+            Console.WriteLine(tsOk ? "  ✔ 已下载的 TS 保留且内容正确" : "  ✘ TS 丢失或不正确");
+            Console.WriteLine(temps.Length == 0 ? "  ✔ 本次临时文件已清理" : $"  ✘ 临时文件残留：{string.Join(", ", temps.Select(Path.GetFileName))}");
+
+            return sentinelIntact && tsOk && temps.Length == 0 ? 0 : 1;
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("DMASTER_FFMPEG", previousFfmpeg);
+            FileNaming.ExistingAction = previousPolicy;
+            manager.Dispose();
+        }
+    }
+
+    // [16] DASH 合并时已有固定名 foo.merged.mp4 哨兵：不能被覆盖/删除，结果仍落位到任务视频文件
+    private static async Task<int> TestDashMergeSentinel(DashServer server, string root, string label)
+    {
+        Console.WriteLine($"\n[{label}] DASH 合并：已有 foo.merged.mp4 哨兵保护 …");
+
+        var fake = FindFakeFfmpeg();
+        if (fake is null)
+        {
+            Console.WriteLine("  跳过：没找到自测用的 ffmpeg.exe（tools\\FakeFfmpeg 未构建）");
+            return 0;
+        }
+
+        var dir = Path.Combine(root, "dashmerge-sentinel");
+        Directory.CreateDirectory(dir);
+        var sentinel = Path.Combine(dir, "foo.merged.mp4");
+        var sentinelBytes = Encoding.UTF8.GetBytes("user-sentinel-merged-" + Guid.NewGuid().ToString("N"));
+        await File.WriteAllBytesAsync(sentinel, sentinelBytes);
+
+        var (manager, _) = CreateManager(dir, merge: true);
+        var previousFfmpeg = Environment.GetEnvironmentVariable("DMASTER_FFMPEG");
+        var previousPolicy = FileNaming.ExistingAction;
+        Environment.SetEnvironmentVariable("DMASTER_FFMPEG", fake);
+        FileNaming.ExistingAction = ExistingFileAction.Rename;
+
+        try
+        {
+            var task = NewTask(server.ManifestUrl, dir, 8);
+            task.FilePath = Path.Combine(dir, "foo.mp4");
+            manager.Tasks.Add(task);
+            manager.Start(task);
+
+            await WaitAsync(() => task.State is TaskState.Completed or TaskState.Failed, 120_000);
+
+            var expected = new List<byte>(server.ExpectedVideo);
+            expected.AddRange(server.ExpectedAudio);
+            var sentinelIntact = VerifyBytes(sentinel, sentinelBytes);
+            var mergedOk = task.FilePath.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)
+                           && VerifyBytes(task.FilePath, expected.ToArray());
+            var audioGone = !File.Exists(Path.Combine(dir, "foo.audio.m4a"));
+            var tempCleaned = Directory.GetFiles(dir, ".dmaster-*").Length == 0;
+
+            Console.WriteLine($"  状态：{task.State} {task.Error}");
+            Console.WriteLine($"  输出：{Path.GetFileName(task.FilePath)}，目录：{string.Join(", ", Directory.GetFiles(dir).Select(Path.GetFileName))}");
+            Console.WriteLine(sentinelIntact ? "  ✔ 原有 foo.merged.mp4 哨兵未被改写/删除" : "  ✘ 原有 foo.merged.mp4 被改写/删除");
+            Console.WriteLine(mergedOk ? "  ✔ 合并结果内容校验一致，落位到任务视频文件" : "  ✘ 合并结果不正确");
+            if (!audioGone) Console.WriteLine("  ✘ 音频分轨未清理");
+            if (!tempCleaned) Console.WriteLine("  ✘ 合并临时文件残留");
+
+            return task.State == TaskState.Completed && sentinelIntact && mergedOk && audioGone && tempCleaned ? 0 : 1;
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("DMASTER_FFMPEG", previousFfmpeg);
+            FileNaming.ExistingAction = previousPolicy;
+            manager.Dispose();
+        }
+    }
+
+    // [17] AES-128 分段填充非法：必须按失败处理，不能退回 PaddingMode.None 产出乱码
+    private static async Task<int> TestBadAesPadding(BadPaddingHlsServer server, string root, string label)
+    {
+        Console.WriteLine($"\n[{label}] HLS AES-128 非法 PKCS7 填充：应失败而不是产出乱码 …");
+
+        var dir = Path.Combine(root, "hls-bad-aes");
+        var (manager, settings) = CreateManager(dir);
+        settings.MaxRetries = 1;
+        settings.StreamParallelism = 1;
+        manager.ApplySettings();
+
+        try
+        {
+            var task = NewTask(server.MediaUrl, dir, 1);
+            manager.Tasks.Add(task);
+            manager.Start(task);
+
+            await WaitAsync(() => task.State is TaskState.Completed or TaskState.Failed or TaskState.Paused, 60_000);
+
+            var finalExists = !string.IsNullOrEmpty(task.FilePath) && File.Exists(task.FilePath);
+            var ok = task.State is TaskState.Failed or TaskState.Paused && !finalExists;
+
+            Console.WriteLine($"  状态：{task.State}，错误：{task.Error}");
+            Console.WriteLine($"  正式文件存在：{finalExists}");
+            Console.WriteLine(ok ? "  ✔ 填充错误按失败处理，未产出乱码成品" : "  ✘ 仍被视为成功或产出了成品");
+            return ok ? 0 : 1;
+        }
+        finally
+        {
+            manager.Dispose();
+        }
+    }
+
     private static long DownloadedBytes(DownloadTask task)
         => File.Exists(task.FilePath) ? new FileInfo(task.FilePath).Length : task.DownloadedBytes;
 
@@ -527,6 +835,14 @@ internal static class Program
     }
 }
 
+internal enum RangeServerFault
+{
+    None,
+    RejectSegmentRanges,
+    WrongRangeStart,
+    WrongRangeTotal
+}
+
 /// <summary>极简 HTTP 服务器，支持 Range，用于本地验证。</summary>
 internal sealed class RangeServer : IAsyncDisposable
 {
@@ -534,14 +850,16 @@ internal sealed class RangeServer : IAsyncDisposable
     private readonly CancellationTokenSource _cts = new();
     private readonly byte[] _data;
     private readonly bool _supportRange;
+    private readonly RangeServerFault _fault;
     private readonly Task _loop;
 
     public int Port { get; }
 
-    public RangeServer(byte[] data, bool supportRange)
+    public RangeServer(byte[] data, bool supportRange, RangeServerFault fault = RangeServerFault.None)
     {
         _data = data;
         _supportRange = supportRange;
+        _fault = fault;
         _listener = new TcpListener(IPAddress.Loopback, 0);
         _listener.Start();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
@@ -578,6 +896,7 @@ internal sealed class RangeServer : IAsyncDisposable
                 long start = 0;
                 long end = _data.Length - 1;
                 var hasRange = false;
+                long requestedStart = 0;
 
                 foreach (var line in lines.Skip(1))
                 {
@@ -591,6 +910,20 @@ internal sealed class RangeServer : IAsyncDisposable
                     var parts = spec.Split('-');
                     start = parts.Length > 0 && parts[0].Length > 0 ? long.Parse(parts[0]) : 0;
                     end = parts.Length > 1 && parts[1].Length > 0 ? long.Parse(parts[1]) : _data.Length - 1;
+                    requestedStart = start;
+                }
+
+                // 故障模式：探测（Range 0-0）仍正常回 206，但真正的分段请求一律 416
+                if (_fault == RangeServerFault.RejectSegmentRanges && hasRange && requestedStart > 0)
+                {
+                    var reject = Encoding.ASCII.GetBytes(
+                        "HTTP/1.1 416 Range Not Satisfiable\r\n" +
+                        $"Content-Range: bytes */{_data.Length}\r\n" +
+                        "Content-Length: 0\r\n" +
+                        "Connection: close\r\n\r\n");
+                    await stream.WriteAsync(reject, _cts.Token);
+                    await stream.FlushAsync(_cts.Token);
+                    return;
                 }
 
                 var useRange = _supportRange && hasRange && start < _data.Length;
@@ -606,7 +939,14 @@ internal sealed class RangeServer : IAsyncDisposable
                 sb.Append("ETag: \"smoke-etag\"\r\n");
                 sb.Append("Connection: close\r\n");
                 if (useRange)
-                    sb.Append($"Content-Range: bytes {start}-{end}/{_data.Length}\r\n");
+                {
+                    // 故障模式：探测正常，但非零起点的分段请求返回错位的 Content-Range
+                    var headerStart = start;
+                    var headerTotal = (long)_data.Length;
+                    if (start > 0 && _fault == RangeServerFault.WrongRangeStart) headerStart = start + 1;
+                    if (start > 0 && _fault == RangeServerFault.WrongRangeTotal) headerTotal = _data.Length + 4096;
+                    sb.Append($"Content-Range: bytes {headerStart}-{end}/{headerTotal}\r\n");
+                }
                 sb.Append("\r\n");
 
                 var head = Encoding.ASCII.GetBytes(sb.ToString());

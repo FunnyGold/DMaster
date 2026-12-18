@@ -410,44 +410,54 @@ public sealed class DashDownloader
     /// </summary>
     private static async Task TryMergeTracksAsync(string videoPath, string audioPath, DownloadTask task, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
+
         var ffmpeg = Ffmpeg.Locate();
         if (ffmpeg is null) return;
 
-        var merged = Path.Combine(
-            Path.GetDirectoryName(videoPath) ?? ".",
-            Path.GetFileNameWithoutExtension(videoPath) + ".merged" + Path.GetExtension(videoPath));
-
-        var (ok, _) = await Ffmpeg.MergeAsync(ffmpeg, videoPath, audioPath, merged, ct);
-
-        if (!ok)
-        {
-            try { if (File.Exists(merged)) File.Delete(merged); } catch { }
-
-            return;
-        }
+        var folder = Path.GetDirectoryName(videoPath) ?? ".";
+        string? temp = null;
 
         try
         {
-            File.Delete(videoPath);
-            File.Delete(audioPath);
-            File.Move(merged, videoPath);
+            // 用本次任务独占的随机临时文件，绝不使用固定的 <video>.merged.mp4，
+            // 也不会碰目录里用户原有的同名文件（无论合并成功还是失败）
+            temp = Ffmpeg.CreateExclusiveTempFile(folder, Path.GetExtension(videoPath));
+
+            var (ok, _) = await Ffmpeg.MergeAsync(ffmpeg, videoPath, audioPath, temp, ct);
+            if (!ok) return;
+
+            ct.ThrowIfCancellationRequested();
+
+            if (!File.Exists(temp) || new FileInfo(temp).Length <= 0) return;
+
+            var size = new FileInfo(temp).Length;
+
+            // temp 与 videoPath 同目录，改名即原子替换本任务刚刚下载的视频轨
+            File.Move(temp, videoPath, overwrite: true);
+            temp = null;
+
+            // 合并结果已经落位，再清理本次下载出来的音频分轨；删不掉就留着
+            try { File.Delete(audioPath); } catch { }
 
             task.FilePath = videoPath;
-            task.TotalBytes = new FileInfo(videoPath).Length;
-            task.DownloadedBytes = task.TotalBytes;
+            task.TotalBytes = size;
+            task.DownloadedBytes = size;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch
         {
-            // 旧文件删不掉（可能正被播放器占用）时，至少把合并结果交给用户
-            try
+            // 合并/落位失败保持两个分轨文件，不打断任务
+        }
+        finally
+        {
+            // 只删除本次任务独占创建的临时文件；正式分轨和用户原有文件都不碰
+            if (temp != null)
             {
-                if (File.Exists(videoPath)) File.Delete(videoPath);
-                File.Move(merged, videoPath);
-                task.FilePath = videoPath;
-            }
-            catch
-            {
-                task.FilePath = merged;
+                try { if (File.Exists(temp)) File.Delete(temp); } catch { }
             }
         }
     }
