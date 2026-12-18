@@ -1,4 +1,20 @@
 {
+  "signature": "DMaster · BLUE LANDING / Lab B B1 (download-first Swiss Poster Editorial)",
+  "design": "蓝盘落点 / Blue Landing（Lab B · B1，墨箭居中并上移 5px）",
+  "detail_map": {
+    "16": "xs",
+    "20": "xs",
+    "24": "xs",
+    "32": "sm",
+    "40": "sm",
+    "48": "sm",
+    "64": "sm",
+    "96": "lg",
+    "128": "lg",
+    "256": "lg",
+    "512": "lg",
+    "1024": "lg"
+  },
   "16": {
     "size": [
       16,
@@ -12,28 +28,26 @@
       16
     ],
     "transparent_px": 0,
-    "opaque_px": 256,
-    "semi_px": 0,
+    "opaque_px": 244,
+    "semi_px": 12,
     "interior_transparent_holes_px": 0,
     "nearest_palette_pct": {
-      "墨黑": 57.03,
-      "暖纸": 35.55,
-      "纸白": 2.73,
-      "IKB": 4.69
+      "墨黑": 12.5,
+      "暖纸": 65.62,
+      "IKB": 21.88
     },
     "exact_palette_pct": {
-      "墨黑": 18.36,
-      "暖纸": 0.0,
-      "纸白": 2.73,
+      "墨黑": 0.0,
+      "暖纸": 10.55,
       "IKB": 0.0
     },
-    "dark_px": 117,
-    "blue_px": 13,
-    "light_px": 84,
-    "dark_pct": 45.7,
-    "blue_pct": 5.08,
-    "light_pct": 32.81,
-    "unique_colors": 47
+    "dark_px": 28,
+    "blue_px": 56,
+    "light_px": 172,
+    "dark_pct": 10.94,
+    "blue_pct": 21.88,
+    "light_pct": 67.19,
+    "unique_colors": 129
   },
   "20": {
     "size": [
@@ -48,28 +62,26 @@
       20
     ],
     "transparent_px": 0,
-    "opaque_px": 400,
-    "semi_px": 0,
+    "opaque_px": 384,
+    "semi_px": 16,
     "interior_transparent_holes_px": 0,
     "nearest_palette_pct": {
-      "墨黑": 51.0,
-      "暖纸": 41.75,
-      "纸白": 3.25,
-      "IKB": 4.0
+      "墨黑": 16.0,
+      "暖纸": 63.0,
+      "IKB": 21.0
     },
     "exact_palette_pct": {
-      "墨黑": 39.25,
-      "暖纸": 0.0,
-      "纸白": 3.25,
-      "IKB": 1.5
+      "墨黑": 1.0,
+      "暖纸": 18.0,
+      "IKB": 0.5
     },
-    "dark_px": 187,
-    "blue_px": 13,
-    "light_px": 175,
-    "dark_pct": 46.75,
-    "blue_pct": 3.25,
-    "light_pct": 43.75,
-    "unique_colors": 53
+    "dark_px": 44,
+    "blue_px": 98,
+    "light_px": 258,
+    "dark_pct": 11.0,
+    "blue_pct": 24.5,
+    "light_pct": 64.5,
+    "unique_colors": 177
   },
   "24": {
     "size": [
@@ -84,28 +96,26 @@
       24
     ],
     "transparent_px": 0,
-    "opaque_px": 576,
-    "semi_px": 0,
+    "opaque_px": 564,
+    "semi_px": 12,
     "interior_transparent_holes_px": 0,
     "nearest_palette_pct": {
-      "墨黑": 44.62,
-      "暖纸": 46.7,
-      "纸白": 3.99,
-      "IKB": 4.69
+      "墨黑": 14.41,
+      "暖纸": 63.02,
+      "IKB": 22.57
     },
     "exact_palette_pct": {
-      "墨黑": 37.85,
-      "暖纸": 0.0,
-      "纸白": 2.95,
-      "IKB": 1.91
+      "墨黑": 1.74,
+      "暖纸": 26.74,
+      "IKB": 0.0
     },
-    "dark_px": 250,
-    "blue_px": 24,
-    "light_px": 248,
-    "dark_pct": 43.4,
-    "blue_pct": 4.17,
-    "light_pct": 43.06,
-    "unique_colors": 69
+    "dark_px": 78,
+    "blue_px": 132,
+    "light_px": 366,
+    "dark_pct": 13.54,
+    "blue_pct": 22.92,
+    "light_pct": 63.54,
+    "unique_colors": 216
   },
   "32": {
     "size": [
@@ -120,28 +130,26 @@
       32
     ],
     "transparent_px": 0,
-    "opaque_px": 1024,
-    "semi_px": 0,
+    "opaque_px": 992,
+    "semi_px": 32,
     "interior_transparent_holes_px": 0,
     "nearest_palette_pct": {
-      "墨黑": 53.61,
-      "暖纸": 38.67,
-      "纸白": 3.81,
-      "IKB": 3.91
+      "墨黑": 10.84,
+      "暖纸": 63.28,
+      "IKB": 25.88
     },
     "exact_palette_pct": {
-      "墨黑": 37.99,
-      "暖纸": 0.0,
-      "纸白": 3.71,
-      "IKB": 2.15
+      "墨黑": 1.37,
+      "暖纸": 35.94,
+      "IKB": 3.12
     },
-    "dark_px": 421,
-    "blue_px": 41,
-    "light_px": 418,
-    "dark_pct": 41.11,
-    "blue_pct": 4.0,
-    "light_pct": 40.82,
-    "unique_colors": 75
+    "dark_px": 104,
+    "blue_px": 268,
+    "light_px": 652,
+    "dark_pct": 10.16,
+    "blue_pct": 26.17,
+    "light_pct": 63.67,
+    "unique_colors": 250
   },
   "40": {
     "size": [
@@ -156,28 +164,26 @@
       40
     ],
     "transparent_px": 0,
-    "opaque_px": 1600,
-    "semi_px": 0,
+    "opaque_px": 1572,
+    "semi_px": 28,
     "interior_transparent_holes_px": 0,
     "nearest_palette_pct": {
-      "墨黑": 49.88,
-      "暖纸": 41.0,
-      "纸白": 4.62,
-      "IKB": 4.5
+      "墨黑": 11.88,
+      "暖纸": 63.88,
+      "IKB": 24.25
     },
     "exact_palette_pct": {
-      "墨黑": 45.56,
-      "暖纸": 4.75,
-      "纸白": 4.62,
-      "IKB": 2.12
+      "墨黑": 1.75,
+      "暖纸": 42.25,
+      "IKB": 5.44
     },
-    "dark_px": 777,
-    "blue_px": 83,
-    "light_px": 700,
-    "dark_pct": 48.56,
-    "blue_pct": 5.19,
-    "light_pct": 43.75,
-    "unique_colors": 95
+    "dark_px": 160,
+    "blue_px": 402,
+    "light_px": 1038,
+    "dark_pct": 10.0,
+    "blue_pct": 25.12,
+    "light_pct": 64.88,
+    "unique_colors": 284
   },
   "48": {
     "size": [
@@ -191,29 +197,27 @@
       48,
       48
     ],
-    "transparent_px": 0,
-    "opaque_px": 2304,
-    "semi_px": 0,
+    "transparent_px": 4,
+    "opaque_px": 2264,
+    "semi_px": 36,
     "interior_transparent_holes_px": 0,
     "nearest_palette_pct": {
-      "墨黑": 47.66,
-      "暖纸": 43.19,
-      "纸白": 4.38,
-      "IKB": 4.77
+      "墨黑": 11.39,
+      "暖纸": 64.0,
+      "IKB": 24.61
     },
     "exact_palette_pct": {
-      "墨黑": 41.58,
-      "暖纸": 3.3,
-      "纸白": 4.3,
-      "IKB": 3.08
+      "墨黑": 3.74,
+      "暖纸": 44.26,
+      "IKB": 9.04
     },
-    "dark_px": 1075,
-    "blue_px": 102,
-    "light_px": 914,
-    "dark_pct": 46.66,
-    "blue_pct": 4.43,
-    "light_pct": 39.67,
-    "unique_colors": 104
+    "dark_px": 238,
+    "blue_px": 564,
+    "light_px": 1498,
+    "dark_pct": 10.35,
+    "blue_pct": 24.52,
+    "light_pct": 65.13,
+    "unique_colors": 344
   },
   "64": {
     "size": [
@@ -227,29 +231,27 @@
       64,
       64
     ],
-    "transparent_px": 0,
-    "opaque_px": 4096,
-    "semi_px": 0,
+    "transparent_px": 4,
+    "opaque_px": 4040,
+    "semi_px": 52,
     "interior_transparent_holes_px": 0,
     "nearest_palette_pct": {
-      "墨黑": 48.17,
-      "暖纸": 41.48,
-      "纸白": 4.86,
-      "IKB": 5.49
+      "墨黑": 11.24,
+      "暖纸": 63.59,
+      "IKB": 25.17
     },
     "exact_palette_pct": {
-      "墨黑": 46.04,
-      "暖纸": 7.71,
-      "纸白": 4.69,
-      "IKB": 2.98
+      "墨黑": 5.28,
+      "暖纸": 47.83,
+      "IKB": 12.22
     },
-    "dark_px": 1938,
-    "blue_px": 188,
-    "light_px": 1834,
-    "dark_pct": 47.31,
-    "blue_pct": 4.59,
-    "light_pct": 44.78,
-    "unique_colors": 134
+    "dark_px": 444,
+    "blue_px": 1029,
+    "light_px": 2619,
+    "dark_pct": 10.85,
+    "blue_pct": 25.15,
+    "light_pct": 64.0,
+    "unique_colors": 405
   },
   "96": {
     "size": [
@@ -263,29 +265,27 @@
       96,
       96
     ],
-    "transparent_px": 0,
-    "opaque_px": 9216,
-    "semi_px": 0,
+    "transparent_px": 16,
+    "opaque_px": 9116,
+    "semi_px": 84,
     "interior_transparent_holes_px": 0,
     "nearest_palette_pct": {
-      "墨黑": 51.19,
-      "暖纸": 39.56,
-      "纸白": 5.07,
-      "IKB": 4.18
+      "墨黑": 10.7,
+      "暖纸": 62.68,
+      "IKB": 26.62
     },
     "exact_palette_pct": {
-      "墨黑": 44.63,
-      "暖纸": 14.78,
-      "纸白": 5.0,
-      "IKB": 3.68
+      "墨黑": 5.95,
+      "暖纸": 51.76,
+      "IKB": 17.28
     },
-    "dark_px": 4647,
-    "blue_px": 381,
-    "light_px": 4030,
-    "dark_pct": 50.42,
-    "blue_pct": 4.13,
-    "light_pct": 43.73,
-    "unique_colors": 183
+    "dark_px": 972,
+    "blue_px": 2451,
+    "light_px": 5777,
+    "dark_pct": 10.57,
+    "blue_pct": 26.64,
+    "light_pct": 62.79,
+    "unique_colors": 551
   },
   "128": {
     "size": [
@@ -299,29 +299,27 @@
       128,
       128
     ],
-    "transparent_px": 0,
-    "opaque_px": 16384,
-    "semi_px": 0,
+    "transparent_px": 28,
+    "opaque_px": 16240,
+    "semi_px": 116,
     "interior_transparent_holes_px": 0,
     "nearest_palette_pct": {
-      "墨黑": 49.04,
-      "暖纸": 38.43,
-      "纸白": 5.4,
-      "IKB": 7.14
+      "墨黑": 10.79,
+      "暖纸": 62.85,
+      "IKB": 26.37
     },
     "exact_palette_pct": {
-      "墨黑": 47.64,
-      "暖纸": 19.21,
-      "纸白": 5.35,
-      "IKB": 3.53
+      "墨黑": 7.07,
+      "暖纸": 53.24,
+      "IKB": 19.38
     },
-    "dark_px": 7972,
-    "blue_px": 708,
-    "light_px": 7083,
-    "dark_pct": 48.66,
-    "blue_pct": 4.32,
-    "light_pct": 43.23,
-    "unique_colors": 237
+    "dark_px": 1748,
+    "blue_px": 4329,
+    "light_px": 10279,
+    "dark_pct": 10.69,
+    "blue_pct": 26.47,
+    "light_pct": 62.85,
+    "unique_colors": 641
   },
   "256": {
     "size": [
@@ -335,29 +333,27 @@
       256,
       256
     ],
-    "transparent_px": 0,
-    "opaque_px": 65536,
-    "semi_px": 0,
+    "transparent_px": 172,
+    "opaque_px": 65108,
+    "semi_px": 256,
     "interior_transparent_holes_px": 0,
     "nearest_palette_pct": {
-      "墨黑": 50.42,
-      "暖纸": 39.37,
-      "纸白": 5.72,
-      "IKB": 4.49
+      "墨黑": 10.8,
+      "暖纸": 62.78,
+      "IKB": 26.42
     },
     "exact_palette_pct": {
-      "墨黑": 49.93,
-      "暖纸": 28.97,
-      "纸白": 5.69,
-      "IKB": 4.07
+      "墨黑": 8.88,
+      "暖纸": 56.86,
+      "IKB": 22.8
     },
-    "dark_px": 32938,
-    "blue_px": 2833,
-    "light_px": 29470,
-    "dark_pct": 50.26,
-    "blue_pct": 4.32,
-    "light_pct": 44.97,
-    "unique_colors": 327
+    "dark_px": 7030,
+    "blue_px": 17296,
+    "light_px": 41038,
+    "dark_pct": 10.76,
+    "blue_pct": 26.46,
+    "light_pct": 62.78,
+    "unique_colors": 746
   },
   "512": {
     "size": [
@@ -371,29 +367,61 @@
       512,
       512
     ],
-    "transparent_px": 0,
-    "opaque_px": 262144,
-    "semi_px": 0,
+    "transparent_px": 856,
+    "opaque_px": 260672,
+    "semi_px": 616,
     "interior_transparent_holes_px": 0,
     "nearest_palette_pct": {
-      "墨黑": 50.51,
-      "暖纸": 39.39,
-      "纸白": 5.78,
-      "IKB": 4.32
+      "墨黑": 10.77,
+      "暖纸": 62.87,
+      "IKB": 26.36
     },
     "exact_palette_pct": {
-      "墨黑": 50.27,
-      "暖纸": 34.01,
-      "纸白": 5.76,
-      "IKB": 4.19
+      "墨黑": 10.09,
+      "暖纸": 59.76,
+      "IKB": 24.6
     },
-    "dark_px": 132197,
-    "blue_px": 11294,
-    "light_px": 118245,
-    "dark_pct": 50.43,
-    "blue_pct": 4.31,
-    "light_pct": 45.11,
-    "unique_colors": 247
+    "dark_px": 28076,
+    "blue_px": 68947,
+    "light_px": 164265,
+    "dark_pct": 10.75,
+    "blue_pct": 26.39,
+    "light_pct": 62.87,
+    "unique_colors": 933
+  },
+  "1024": {
+    "size": [
+      1024,
+      1024
+    ],
+    "mode": "RGBA",
+    "opaque_bbox": [
+      0,
+      0,
+      1024,
+      1024
+    ],
+    "transparent_px": 3916,
+    "opaque_px": 1043428,
+    "semi_px": 1232,
+    "interior_transparent_holes_px": 0,
+    "nearest_palette_pct": {
+      "墨黑": 10.81,
+      "暖纸": 62.81,
+      "IKB": 26.38
+    },
+    "exact_palette_pct": {
+      "墨黑": 10.35,
+      "暖纸": 61.25,
+      "IKB": 25.45
+    },
+    "dark_px": 112805,
+    "blue_px": 275658,
+    "light_px": 656197,
+    "dark_pct": 10.8,
+    "blue_pct": 26.39,
+    "light_pct": 62.81,
+    "unique_colors": 1017
   },
   "ico": [
     {
@@ -461,19 +489,19 @@
     },
     {
       "size": 256,
-      "bytes": 5458,
+      "bytes": 14204,
       "bpp": 32,
       "encoding": "PNG",
       "offset": 148734
     }
   ],
   "files": {
-    "src/DMaster.App/Assets/DMaster.ico": 154192,
-    "src/DMaster.App/Assets/DMaster-about.png": 10026,
-    "docs/branding/icon-master.png": 42257,
-    "browser-extension/icon16.png": 438,
-    "browser-extension/icon32.png": 785,
-    "browser-extension/icon48.png": 1179,
-    "browser-extension/icon128.png": 2936
+    "src/DMaster.App/Assets/DMaster.ico": 162938,
+    "src/DMaster.App/Assets/DMaster-about.png": 29513,
+    "docs/branding/icon-master.png": 61831,
+    "browser-extension/icon16.png": 788,
+    "browser-extension/icon32.png": 1649,
+    "browser-extension/icon48.png": 2561,
+    "browser-extension/icon128.png": 6887
   }
 }

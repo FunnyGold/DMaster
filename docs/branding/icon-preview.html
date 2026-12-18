@@ -1,114 +1,40 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DMaster · D·DROP 图标预览</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DMaster · 蓝盘落点 Blue Landing 图标预览</title>
 <style>
-  :root { --paper:#F2EEE4; --sheet:#FBF8F1; --ink:#131312; --ikb:#1E3EFF; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--paper); color:var(--ink);
-         font-family:"Microsoft YaHei","PingFang SC",sans-serif; line-height:1.55; }
-  main { max-width:1120px; margin:0 auto; padding:40px 24px 72px; }
-  header { display:flex; align-items:center; gap:14px; border-bottom:8px solid var(--ink); padding-bottom:18px; }
-  .mark { width:32px; height:32px; background:var(--ikb); flex:none; }
-  .brand { font-family:Bahnschrift,"Arial Narrow",sans-serif; font-weight:700; letter-spacing:.04em; }
-  header .brand { font-size:22px; }
-  header span:last-child { margin-left:auto; font-weight:700; font-size:15px; }
-  .hero { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:36px; align-items:center; margin:34px 0 38px; }
-  .hero h1 { font-family:Bahnschrift,"Arial Narrow",sans-serif; font-size:clamp(54px,9vw,104px); line-height:.95; margin:0 0 18px; letter-spacing:.01em; }
-  .hero h1 i { color:var(--ikb); font-style:normal; }
-  .hero p { font-size:17px; max-width:34em; margin:0 0 16px; }
-  .art { width:100%; height:auto; display:block; image-rendering:auto; }
-  .kicker { font-family:Bahnschrift,sans-serif; font-weight:700; color:var(--ikb); font-size:16px; letter-spacing:.06em; margin:0 0 12px; }
-  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:22px; }
-  .chip { font-family:Bahnschrift,"Microsoft YaHei",sans-serif; font-size:13px; font-weight:700; border:2px solid var(--ink); padding:5px 10px; }
-  h2 { font-family:Bahnschrift,"Microsoft YaHei",sans-serif; font-size:20px; letter-spacing:.04em; border-top:3px solid var(--ink); padding-top:14px; margin:34px 0 16px; }
-  h2 small { font-weight:400; color:#5b574e; margin-left:10px; font-family:inherit; }
-  .surfaces { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-  .surface { padding:18px; display:flex; flex-direction:column; align-items:center; gap:14px; }
-  .surface.light { background:#fff; border:3px solid var(--ink); }
-  .surface.dark { background:var(--ink); color:var(--sheet); }
-  .surface img { width:256px; height:256px; display:block; }
-  .surface .label { font-size:14px; font-weight:700; }
-  .ladder { display:grid; gap:10px; }
-  .row { display:flex; align-items:flex-end; flex-wrap:wrap; gap:26px; padding:16px 22px; }
-  .row.light { background:#fff; } .row.dark { background:var(--ink); color:var(--sheet); }
-  .row .tag { font-weight:700; font-size:15px; min-width:84px; }
-  .unit { display:flex; flex-direction:column; align-items:center; gap:5px; font-family:Bahnschrift,sans-serif; font-size:12px; font-weight:700; }
-  .unit img { display:block; }
-  .pixel { display:flex; flex-wrap:wrap; align-items:flex-end; gap:26px; padding:22px; background:var(--sheet); border:3px solid var(--ink); }
-  .pixel figure { margin:0; text-align:center; font-family:Bahnschrift,sans-serif; font-size:13px; font-weight:700; }
-  .pixel figcaption { margin-top:7px; }
-  .pixel img { display:block; image-rendering:pixelated; }
-  table { width:100%; border-collapse:collapse; background:var(--sheet); margin-top:8px; font-size:14px; }
-  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid #d8d1c2; }
-  th { font-family:Bahnschrift,"Microsoft YaHei",sans-serif; font-size:13px; letter-spacing:.04em; background:var(--paper); }
-  code { font-family:Consolas,"Cascadia Mono",monospace; font-size:.94em; }
-  footer { border-top:3px solid var(--ink); margin-top:38px; padding-top:14px; font-size:13px; display:flex; gap:18px; flex-wrap:wrap; justify-content:space-between; }
-  a { color:var(--ikb); }
-  @media (max-width:760px) { .hero { grid-template-columns:1fr; } .surfaces { grid-template-columns:1fr; } header span:last-child { display:none; } }
-</style>
-</head>
-<body>
-<main>
-  <header><span class="mark"></span><span class="brand">DMASTER&nbsp;&nbsp;/&nbsp;&nbsp;BRAND MARK 01</span><span>SWISS PAPER · 软件图标规范</span></header>
-  <section class="hero">
-    <div>
-      <p class="kicker">BRAND MARK / 01</p>
-      <h1>D<i>·</i>DROP</h1>
-      <p><strong>墨体 D × 蓝降箭头。</strong>暖纸方牌上，粗墨直边围出右半圆字碗；IKB 克莱因蓝作 D 的字腔，一枚纸白下载箭头自字腔穿出、沉向墨色。直角、实色、无渐变、无阴影。</p>
-      <div class="chips"><span class="chip">#F2EEE4 暖纸</span><span class="chip">#FBF8F1 纸白</span><span class="chip">#131312 墨黑</span><span class="chip">#1E3EFF IKB</span></div>
-      <p style="margin-top:18px;font-size:14px;color:#5b574e">完整规范页见 <a href="icon-preview.png">icon-preview.png</a> · 1024px 母版见 <a href="icon-master.png">icon-master.png</a></p>
-    </div>
-    <img class="art" src="icon-master.png" width="1024" height="1024" alt="DMaster D·DROP 图标 1024px 母版：暖纸方牌、墨黑 D、IKB 字腔与纸白下载箭头">
-  </section>
-
-  <h2>实际尺寸 · 256px<small>亮底 / 暗底任务栏对照（同一张 256px 帧，不缩放）</small></h2>
-  <section class="surfaces">
-    <div class="surface light"><img src="../../src/DMaster.App/Assets/DMaster-about.png" width="256" height="256" alt="亮底 256px"><span class="label">亮底 #FFFFFF</span></div>
-    <div class="surface dark"><img src="../../src/DMaster.App/Assets/DMaster-about.png" width="256" height="256" alt="暗底 256px"><span class="label">暗底 #131312</span></div>
-  </section>
-
-  <h2>尺寸阶梯<small>64 / 48 / 32 / 24 / 16，实际像素</small></h2>
-  <section class="ladder">
-    <div class="row light">
-      <span class="tag">亮底 LIGHT</span>
-      <span class="unit"><img src="icon-master.png" width="64" height="64" alt="64">64</span>
-      <span class="unit"><img src="../../browser-extension/icon48.png" width="48" height="48" alt="48">48</span>
-      <span class="unit"><img src="../../browser-extension/icon32.png" width="32" height="32" alt="32">32</span>
-      <span class="unit"><img src="icon-master.png" width="24" height="24" alt="24">24</span>
-      <span class="unit"><img src="../../browser-extension/icon16.png" width="16" height="16" alt="16">16</span>
-    </div>
-    <div class="row dark">
-      <span class="tag">暗底 DARK</span>
-      <span class="unit"><img src="icon-master.png" width="64" height="64" alt="64">64</span>
-      <span class="unit"><img src="../../browser-extension/icon48.png" width="48" height="48" alt="48">48</span>
-      <span class="unit"><img src="../../browser-extension/icon32.png" width="32" height="32" alt="32">32</span>
-      <span class="unit"><img src="icon-master.png" width="24" height="24" alt="24">24</span>
-      <span class="unit"><img src="../../browser-extension/icon16.png" width="16" height="16" alt="16">16</span>
-    </div>
-  </section>
-
-  <h2>像素核对<small>最近邻放大，无平滑处理（浏览器对非整数倍缩放可能平滑显示）</small></h2>
-  <section class="pixel">
-    <figure><img src="../../browser-extension/icon16.png" width="96" height="96" alt="16px ×6"><figcaption>16px ×6</figcaption></figure>
-    <figure><img src="icon-master.png" width="72" height="72" alt="24px ×3"><figcaption>24px ×3</figcaption></figure>
-    <figure><img src="../../browser-extension/icon32.png" width="64" height="64" alt="32px ×2"><figcaption>32px ×2</figcaption></figure>
-  </section>
-
-  <h2>文件与再生成<small>全部图标仅由仓库内脚本生成，无第三方素材</small></h2>
-  <table>
-    <thead><tr><th>文件</th><th>说明</th></tr></thead>
-    <tbody>
-      <tr><td><code>docs/branding/generate_icon.py</code></td><td>原创几何绘制 + ICO 写入 + 程序化验收；<code>preview_icon.py</code> 负责预览排版</td></tr>
-      <tr><td><code>docs/branding/icon-master.png</code></td><td>1024×1024 抗锯齿母版（含极细纸面网格）</td></tr>
-      <tr><td><code>src/DMaster.App/Assets/DMaster.ico</code></td><td>16/20/24/32/40/48/64/96/128/256 共 10 帧；小帧 32bpp BMP，256 为 PNG</td></tr>
-      <tr><td><code>src/DMaster.App/Assets/DMaster-about.png</code></td><td>512×512 RGBA，关于页 96×96 展示用</td></tr>
-      <tr><td><code>browser-extension/icon*.png</code></td><td>16 / 32 / 48 / 128 RGBA，同一几何缩放到对应尺寸</td></tr>
-    </tbody>
-  </table>
-  <footer><span>DMaster · Swiss Paper 品牌图标系统 / 原创程序化几何 · Python + Pillow</span><span>MASTER 1024 · ICO 10 帧 · 0 渐变 / 0 阴影</span></footer>
-</main>
-</body>
-</html>
+:root{--paper:#F3EAD8;--ink:#141518;--ikb:#1334E5;--board:#F5F0E6;--muted:#6E675C;--rule:#CCC2B1}
+*{box-sizing:border-box}body{margin:0;background:var(--board);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",sans-serif;line-height:1.65}
+main{max-width:1160px;margin:0 auto;padding:38px 24px 64px}header{display:flex;align-items:center;gap:12px;border-bottom:3px solid var(--ink);padding-bottom:16px}
+.mark{width:12px;height:12px;background:var(--ikb);flex:none}.brand{font-family:Bahnschrift,"Arial Narrow",sans-serif;font-weight:700;letter-spacing:.12em;font-size:18px}header nav{margin-left:auto;font-weight:600;font-size:15px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:42px;align-items:center;margin:34px 0 36px}.stage{background:#fffdf8;border:1px solid #e4dccf;border-radius:22px;padding:22px}.art{width:100%;height:auto;display:block;border-radius:20px}
+.kicker{font-family:Bahnschrift,sans-serif;font-weight:700;color:var(--ikb);font-size:14px;letter-spacing:.14em;margin:0 0 8px}h1{font-size:clamp(48px,7vw,70px);line-height:1.06;margin:0 0 8px;letter-spacing:.02em}.en{font-family:Bahnschrift,sans-serif;font-weight:700;font-size:23px;letter-spacing:.16em;margin:0 0 22px}
+.hero p{font-size:17px;color:var(--muted);margin:0 0 16px;max-width:34em}.hero p strong{color:var(--ink)}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.chip{font-family:Consolas,"Microsoft YaHei",monospace;font-size:13px;font-weight:700;border:1px solid var(--rule);background:#fffdf8;padding:5px 10px;border-radius:5px}.chip i{display:inline-block;width:10px;height:10px;margin-right:6px;border:1px solid var(--ink);vertical-align:-1px}
+h2{font-family:Bahnschrift,"Microsoft YaHei",sans-serif;font-size:20px;border-top:2px solid var(--ink);padding-top:14px;margin:34px 0 14px}h2 small{font-weight:400;color:var(--muted);margin-left:10px;font-family:"Microsoft YaHei",sans-serif}
+.surfaces{display:grid;grid-template-columns:1fr 1fr;gap:16px}.surface{padding:18px;display:flex;flex-direction:column;align-items:center;gap:12px;border-radius:16px}.surface.light{background:#fffdf8;border:1px solid #e4dccf}.surface.dark{background:#15171c;color:#aea99e}.surface img{width:256px;height:256px;display:block}.surface .label{font-size:13px;font-weight:600}
+.ladder{display:grid;gap:10px}.row{display:flex;align-items:flex-end;flex-wrap:wrap;gap:28px;padding:16px 22px;border-radius:14px}.row.light{background:#fffdf8;border:1px solid #e4dccf}.row.dark{background:#15171c;color:#f3ead8}.row .tag{font-weight:600;font-size:14px;min-width:104px}.unit{display:flex;flex-direction:column;align-items:center;gap:5px;font-family:Consolas,monospace;font-size:12px;font-weight:700}.unit img{display:block}.note{font-size:13px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;background:#fffdf8;margin-top:8px;font-size:14px;border-radius:8px;overflow:hidden}th,td{text-align:left;padding:9px 12px;border-bottom:1px solid #e4dccf}th{font-size:13px;background:var(--paper)}code{font-family:Consolas,monospace;font-size:.94em}a{color:var(--ikb)}
+footer{border-top:1px solid var(--rule);margin-top:34px;padding-top:14px;font-size:13px;display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between;color:var(--muted)}
+@media(max-width:800px){.hero{grid-template-columns:1fr}.surfaces{grid-template-columns:1fr}header nav{display:none}}
+</style></head><body><main>
+<header><span class="mark"></span><span class="brand">DMASTER&nbsp;&nbsp;/&nbsp;&nbsp;BRAND MARK 01</span><nav>SWISS POSTER EDITORIAL · 蓝盘落点</nav></header>
+<section class="hero"><div class="stage"><img class="art" src="icon-master.png" width="1024" height="1024" alt="蓝盘落点 1024px 母版：暖纸上 IKB 蓝盘与居中墨色下载箭头"></div>
+<div><p class="kicker">LAB B · B1 / SELECTED</p><h1>蓝盘落点</h1><p class="en">BLUE LANDING</p>
+<p><strong>暖纸上，一枚 IKB 大圆如接收盘。</strong>墨色下箭穿过蓝面，以暖纸色留缝分层；箭头与圆盘中轴 x=512 同心，整体上移 5px，让下载动作成为第一眼识别。</p>
+<div class="chips"><span class="chip"><i style="background:#F3EAD8"></i>#F3EAD8 暖纸</span><span class="chip"><i style="background:#141518"></i>#141518 墨黑</span><span class="chip"><i style="background:#1334E5"></i>#1334E5 IKB</span></div>
+<p style="margin-top:18px;font-size:14px">完整规格页见 <a href="icon-preview.png">icon-preview.png</a> · 1024px 母版见 <a href="icon-master.png">icon-master.png</a></p></div></section>
+<h2>实际尺寸 · 256px<small>浅色 / 深色界面（同一张图标，不缩放）</small></h2><section class="surfaces">
+<div class="surface light"><img src="../../src/DMaster.App/Assets/DMaster-about.png" width="256" height="256" alt="蓝盘落点 256px 浅底"><span class="label">浅色界面</span></div>
+<div class="surface dark"><img src="../../src/DMaster.App/Assets/DMaster-about.png" width="256" height="256" alt="蓝盘落点 256px 深底"><span class="label">深色界面</span></div></section>
+<h2>尺寸阶梯<small>64 / 48 / 32 / 24 / 16 实际像素；逐帧精确像素以 ICO 与 PNG 规格页为准</small></h2><section class="ladder">
+<div class="row light"><span class="tag">浅色界面 LIGHT</span><span class="unit"><img src="icon-master.png" width="64" height="64" alt="64">64</span><span class="unit"><img src="../../browser-extension/icon48.png" width="48" height="48" alt="48">48</span><span class="unit"><img src="../../browser-extension/icon32.png" width="32" height="32" alt="32">32</span><span class="unit"><img src="icon-master.png" width="24" height="24" alt="24">24</span><span class="unit"><img src="../../browser-extension/icon16.png" width="16" height="16" alt="16">16</span><span class="note">16px：加粗墨箭 · 加宽留缝 · 放大蓝盘</span></div>
+<div class="row dark"><span class="tag">深色界面 DARK</span><span class="unit"><img src="icon-master.png" width="64" height="64" alt="64">64</span><span class="unit"><img src="../../browser-extension/icon48.png" width="48" height="48" alt="48">48</span><span class="unit"><img src="../../browser-extension/icon32.png" width="32" height="32" alt="32">32</span><span class="unit"><img src="icon-master.png" width="24" height="24" alt="24">24</span><span class="unit"><img src="../../browser-extension/icon16.png" width="16" height="16" alt="16">16</span><span class="note">16px：加粗墨箭 · 加宽留缝 · 保留三色结构</span></div></section>
+<h2>文件与再生成<small>全部图标仅由仓库内脚本生成，无第三方素材</small></h2><table><thead><tr><th>文件</th><th>说明</th></tr></thead><tbody>
+<tr><td><code>docs/branding/generate_icon.py</code></td><td>蓝盘落点几何、分级小尺寸、ICO 写入与程序化验收</td></tr>
+<tr><td><code>docs/branding/preview_icon.py</code></td><td>1440×1000 规格页与离线预览排版</td></tr>
+<tr><td><code>docs/branding/icon-master.png</code></td><td>1024×1024 RGBA 母版，透明圆角，与已批准候选 B1 逐像素一致</td></tr>
+<tr><td><code>src/DMaster.App/Assets/DMaster.ico</code></td><td>16/20/24/32/40/48/64/96/128/256 共 10 帧；小帧 32bpp DIB，256 为 PNG</td></tr>
+<tr><td><code>src/DMaster.App/Assets/DMaster-about.png</code></td><td>512×512 RGBA，关于页展示图标</td></tr>
+<tr><td><code>browser-extension/icon*.png</code></td><td>16 / 32 / 48 / 128 RGBA，与 ICO 对应小尺寸同帧</td></tr>
+</tbody></table>
+<footer><span>DMaster · 蓝盘落点 / Blue Landing · Swiss Poster Editorial</span><span>MASTER 1024 · ICO 16–256 / 10 FRAMES · 0 渐变 / 0 阴影</span></footer>
+</main></body></html>

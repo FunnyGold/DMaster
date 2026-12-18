@@ -18,4 +18,4 @@ DMaster 本体以 **MIT** 许可发布（见 `LICENSE`）。它使用了以下�
 
 ## 图标 / 字体
 
-程序图标为自绘资源「D·DROP」（`src/DMaster.App/Assets/DMaster.ico`，生成器与预览见 `docs/branding/`），未使用第三方字体文件；界面文字使用系统字体。
+程序图标为自绘资源「蓝盘落点 / Blue Landing」（`src/DMaster.App/Assets/DMaster.ico`，生成器与预览见 `docs/branding/`），未使用第三方字体文件；界面文字使用系统字体。
