@@ -98,15 +98,16 @@ def _b1_geometry(detail: str) -> tuple[Image.Image, Image.Image, Image.Image]:
     if detail == "xs":
         # 16–24 px: wider arrow, stronger keyline, disc almost fills the tile.
         disc = _disc_mask(512.0, 512.0, 382.0)
-        arrow = _arrow_points(410.0, 108.0, 88.0, 558.0, 224.0, 892.0)
+        # Centred on the disc / tile axis; optical vertical position raised 5px.
+        arrow = _arrow_points(512.0, 103.0, 88.0, 553.0, 224.0, 887.0)
         halo = 38.0
     elif detail == "sm":
         disc = _disc_mask(512.0, 512.0, 372.0)
-        arrow = _arrow_points(416.0, 122.0, 70.0, 568.0, 200.0, 864.0)
+        arrow = _arrow_points(512.0, 117.0, 70.0, 563.0, 200.0, 859.0)
         halo = 31.0
     else:
         disc = _disc_mask(512.0, 512.0, 370.0)
-        arrow = _arrow_points(416.0, 124.0, 64.0, 566.0, 190.0, 862.0)
+        arrow = _arrow_points(512.0, 119.0, 64.0, 561.0, 190.0, 857.0)
         halo = 25.0
     arrow_mask = _polygon_mask(arrow)
     paper_keyline = _expanded_polygon_mask(arrow, halo)
