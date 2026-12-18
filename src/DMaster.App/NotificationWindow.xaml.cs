@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -34,8 +35,8 @@ public partial class NotificationWindow : Window
         DetailText.Text = detail ?? "";
         DetailText.Visibility = string.IsNullOrWhiteSpace(detail) ? Visibility.Collapsed : Visibility.Visible;
 
-        if (TryFindResource(warning ? "Swiss.Failed" : "Swiss.Done") is Brush brush)
-            AccentBar.Background = brush;
+        // 保持为动态资源引用：通知弹出后切换主题，色条也会跟着换色（不能取一次 Brush 固定成本地值）
+        AccentBar.SetResourceReference(Border.BackgroundProperty, warning ? "Swiss.Failed" : "Swiss.Done");
 
         _life = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(Math.Clamp(DurationMs, 2000, 15000)) };
         _life.Tick += (_, _) => Dismiss();

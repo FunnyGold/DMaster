@@ -11,7 +11,6 @@
         PreviewKeyDown="Window_PreviewKeyDown" Closing="Window_Closing">
 
     <Window.Resources>
-        <local:SwissStateBrushConverter x:Key="SwissStateBrush"/>
         <local:SwissTaskMetaConverter x:Key="SwissTaskMeta"/>
     </Window.Resources>
 
@@ -166,8 +165,22 @@
                                     Click="Media_Click" Height="42" Padding="8,0" FontWeight="SemiBold"
                                     AutomationProperties.Name="媒体嗅探"/>
                             <Border x:Name="SearchFrame" Width="322" Height="42" Margin="12,0,0,0"
-                                    Background="{DynamicResource Swiss.Surface}" BorderBrush="{DynamicResource Swiss.Frame}"
-                                    BorderThickness="1.5" SnapsToDevicePixels="True">
+                                    SnapsToDevicePixels="True">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="{DynamicResource Swiss.Surface}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Swiss.Frame}"/>
+                                        <Setter Property="BorderThickness" Value="1.5"/>
+                                        <Style.Triggers>
+                                            <!-- 键盘焦点进入搜索框时整圈用 IKB 强调色加粗描边（深色主题自动跟随 Swiss.Accent） -->
+                                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Swiss.Accent}"/>
+                                                <Setter Property="BorderThickness" Value="2"/>
+                                                <Setter Property="Background" Value="{DynamicResource Swiss.AccentSoft}"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -179,7 +192,23 @@
                                                  ToolTip="按文件名、链接或错误信息搜索（Ctrl+F）" AutomationProperties.Name="搜索任务"/>
                                         <TextBlock x:Name="SearchHint" Text="搜索文件名 / 链接 / 错误" FontSize="12.5"
                                                    Foreground="{DynamicResource Swiss.Placeholder}" Margin="14,0,8,0"
-                                                   VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                                   VerticalAlignment="Center" IsHitTestVisible="False">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <!-- 聚焦时让出光标位置：即使输入为空也不显示占位提示 -->
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding Text, ElementName=SearchBox}" Value=""/>
+                                                                <Condition Binding="{Binding IsKeyboardFocusWithin, ElementName=SearchBox}" Value="False"/>
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </MultiDataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </Grid>
                                     <Border Grid.Column="1" Width="42" Background="{DynamicResource Swiss.Accent}">
                                         <Grid Width="18" Height="18">
@@ -306,9 +335,8 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
-                                                <ProgressBar Style="{StaticResource Swiss.TaskProgress}" Height="6" Width="140"
+                                                <ProgressBar Style="{StaticResource Swiss.StateProgress}" Height="6" Width="140"
                                                              Minimum="0" Maximum="1" Value="{Binding Progress, Mode=OneWay}"
-                                                             Foreground="{Binding State, Converter={StaticResource SwissStateBrush}}"
                                                              VerticalAlignment="Center" ToolTip="{Binding Notice}"/>
                                                 <TextBlock Text="{Binding PercentText}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5"
                                                            FontWeight="Medium" Foreground="{DynamicResource Swiss.Ink}"
@@ -341,10 +369,10 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
-                                                <Ellipse Width="6" Height="6" Fill="{Binding State, Converter={StaticResource SwissStateBrush}}"
+                                                <Ellipse Width="6" Height="6" Style="{StaticResource Swiss.StateDot}"
                                                          VerticalAlignment="Center"/>
                                                 <TextBlock Text="{Binding StateText}" FontSize="12" FontWeight="Bold"
-                                                           Foreground="{Binding State, Converter={StaticResource SwissStateBrush}}"
+                                                           Style="{StaticResource Swiss.StateText}"
                                                            Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="{Binding Notice}"/>
                                             </StackPanel>
                                         </DataTemplate>

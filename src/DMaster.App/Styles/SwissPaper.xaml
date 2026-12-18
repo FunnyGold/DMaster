@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:core="clr-namespace:DMaster.Core;assembly=DMaster.Core">
 
     <!-- 瑞士纸张新版组件样式：颜色全部走 Swiss.* 动态 token，旧窗口不受影响。 -->
 
@@ -351,6 +352,74 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!--
+        任务状态色：用 DataTrigger + DynamicResource，而不是一次性取值的 IValueConverter。
+        切换主题时 ThemeManager 整体替换第 0 本字典，DynamicResource 会自动重新取色，
+        主窗不需要重绑 ItemsSource，也就不会清空选中项 / 滚动位置 / Peers 抽屉。
+    -->
+    <Style x:Key="Swiss.StateProgress" TargetType="{x:Type ProgressBar}" BasedOn="{StaticResource Swiss.TaskProgress}">
+        <Setter Property="Foreground" Value="{DynamicResource Swiss.Idle}"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Downloading}">
+                <Setter Property="Foreground" Value="{DynamicResource Swiss.Accent}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Probing}">
+                <Setter Property="Foreground" Value="{DynamicResource Swiss.Accent}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Completed}">
+                <Setter Property="Foreground" Value="{DynamicResource Swiss.Done}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Failed}">
+                <Setter Property="Foreground" Value="{DynamicResource Swiss.Failed}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Paused}">
+                <Setter Property="Foreground" Value="{DynamicResource Swiss.Paused}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Swiss.StateDot" TargetType="{x:Type Ellipse}">
+        <Setter Property="Fill" Value="{DynamicResource Swiss.Idle}"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Downloading}">
+                <Setter Property="Fill" Value="{DynamicResource Swiss.Accent}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Probing}">
+                <Setter Property="Fill" Value="{DynamicResource Swiss.Accent}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Completed}">
+                <Setter Property="Fill" Value="{DynamicResource Swiss.Done}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Failed}">
+                <Setter Property="Fill" Value="{DynamicResource Swiss.Failed}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Paused}">
+                <Setter Property="Fill" Value="{DynamicResource Swiss.Paused}"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Swiss.StateText" TargetType="{x:Type TextBlock}">
+        <Setter Property="Foreground" Value="{DynamicResource Swiss.Idle}"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Downloading}">
+                <Setter Property="Foreground" Value="{DynamicResource Swiss.Accent}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Probing}">
+                <Setter Property="Foreground" Value="{DynamicResource Swiss.Accent}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Completed}">
+                <Setter Property="Foreground" Value="{DynamicResource Swiss.Done}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Failed}">
+                <Setter Property="Foreground" Value="{DynamicResource Swiss.Failed}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding State}" Value="{x:Static core:TaskState.Paused}">
+                <Setter Property="Foreground" Value="{DynamicResource Swiss.Paused}"/>
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 
     <Style x:Key="Swiss.TaskRow" TargetType="{x:Type DataGridRow}">

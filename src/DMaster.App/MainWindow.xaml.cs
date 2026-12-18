@@ -3,6 +3,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -30,6 +31,8 @@ public partial class MainWindow : SwissWindow
     private int _diskBusy;
     private int _peersHeight = 228;
     private HwndSource? _hotkeySource;
+    private readonly HashSet<int> _registeredHotkeyIds = new();
+    private AddTaskWindow? _addTaskWindow;
     private bool _updateBusy;
     private readonly DispatcherTimer _doneTimer;
     private readonly List<DownloadTask> _doneBatch = new();
@@ -81,13 +84,14 @@ public partial class MainWindow : SwissWindow
     private string? _activeGroup;
 
     /// <summary>
-    /// 切换主题后重绑一次任务列表，让“状态”列那种由转换器算出的颜色重新取色。
+    /// 切换主题后的刷新入口。任务状态色已经改为样式里的 DynamicResource
+    /// （Swiss.StateProgress / Swiss.StateDot / Swiss.StateText），主题字典整体替换时
+    /// 会自动重新取色，所以这里不再重绑 TaskGrid.ItemsSource——重绑会清空选中项、
+    /// 把滚动位置弹回顶部并收起 Peers 抽屉。
     /// </summary>
     public void RefreshTheme()
     {
-        var source = TaskGrid.ItemsSource;
-        TaskGrid.ItemsSource = null;
-        TaskGrid.ItemsSource = source;
+        // 无需手动重绑；保留方法供设置窗切换主题/取消预览时调用。
     }
 
     public MainWindow()
@@ -291,29 +295,121 @@ public partial class MainWindow : SwissWindow
         menu.Activate();
     }
 
-    private const uint ModAlt = 0x0001;
-    private const uint ModControl = 0x0002;
+    // ---------- 全局快捷键 ----------
+
     private const int WmHotkey = 0x0312;
     private const int HotkeyPauseAll = 0x4D41;
     private const int HotkeyShow = 0x4D42;
+    private const int HotkeyNewTask = 0x4D43;
 
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    /// <summary>按固定顺序注册的三个全局动作：动作 ID、提示名、从设置里读取组合键文本。</summary>
+    private static readonly (int Id, string ActionName, Func<AppSettings, string?> ReadSpec)[] HotkeyActions =
+    {
+        (HotkeyShow, "显示主窗口", s => s.HotkeyShowWindow),
+        (HotkeyPauseAll, "暂停全部任务", s => s.HotkeyPauseAll),
+        (HotkeyNewTask, "新建下载任务", s => s.HotkeyNewTask)
+    };
+
+    [DllImport("user32.dll", SetLastError = true)]
     private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
 
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [DllImport("user32.dll", SetLastError = true)]
     private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
     private void RegisterGlobalHotkeys()
     {
-        var handle = new WindowInteropHelper(this).Handle;
+        if (_hotkeySource is null)
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero) return;
 
-        _hotkeySource = HwndSource.FromHwnd(handle);
-        _hotkeySource?.AddHook(HotkeyWndProc);
+            _hotkeySource = HwndSource.FromHwnd(handle);
+            _hotkeySource?.AddHook(HotkeyWndProc);
+        }
 
-        var pauseOk = RegisterHotKey(handle, HotkeyPauseAll, ModControl | ModAlt, 0x53); // S
-        var showOk = RegisterHotKey(handle, HotkeyShow, ModControl | ModAlt, 0x44);      // D
+        ApplyHotkeys(_settings, notifyFailures: false);
+    }
 
-        Diag.Log($"[hotkey] Ctrl+Alt+S={pauseOk} Ctrl+Alt+D={showOk}");
+    /// <summary>
+    /// 设置保存后由主窗调用：先注销我们自己注册成功的旧键，再按 _settings 里最新的组合键重注册，
+    /// 注册失败的动作会记日志并通知用户；不会和旧注册重复。
+    /// </summary>
+    public void ReloadHotkeysFromSettings()
+    {
+        // 窗口句柄还没创建（从未显示过）时不能注册；等 SourceInitialized 时会按设置注册。
+        if (_hotkeySource is null) return;
+
+        ApplyHotkeys(_settings, notifyFailures: true);
+    }
+
+    private void ApplyHotkeys(AppSettings settings, bool notifyFailures)
+    {
+        var hwnd = _hotkeySource?.Handle ?? IntPtr.Zero;
+        if (hwnd == IntPtr.Zero) return;
+
+        // 只注销我们注册成功的 ID；先全部注销再按最新设置逐个注册，重载不会残留旧组合键
+        UnregisterRegisteredHotkeys(hwnd);
+
+        var registered = new List<string>();
+        var failed = new List<string>();
+
+        foreach (var (id, actionName, readSpec) in HotkeyActions)
+        {
+            var raw = readSpec(settings);
+            // 旧配置里没有这三个字段时反序列化会保留默认值；只有显式 null 才回退到默认
+            raw ??= id switch
+            {
+                HotkeyShow => AppSettings.DefaultHotkeyShowWindow,
+                HotkeyPauseAll => AppSettings.DefaultHotkeyPauseAll,
+                _ => AppSettings.DefaultHotkeyNewTask
+            };
+
+            if (!TryParseHotkey(raw, out var parsed, out var error))
+            {
+                Diag.Log($"[hotkey] {actionName} 配置无效（{raw}）：{error}");
+                failed.Add($"{actionName}：配置无效（{error}）");
+                continue;
+            }
+
+            if (parsed is null)
+            {
+                Diag.Log($"[hotkey] {actionName} 已禁用");
+                continue;
+            }
+
+            var spec = parsed.Value;
+
+            if (RegisterHotKey(hwnd, id, spec.Modifiers, spec.VirtualKey))
+            {
+                _registeredHotkeyIds.Add(id);
+                registered.Add($"{actionName}={spec.Display}");
+            }
+            else
+            {
+                var code = Marshal.GetLastWin32Error();
+                Diag.Log($"[hotkey] 注册失败 {actionName} {spec.Display}：Win32Error={code}");
+                failed.Add($"{actionName}：{spec.Display} 注册失败（可能被其它程序占用）");
+            }
+        }
+
+        Diag.Log($"[hotkey] 已注册：{(registered.Count == 0 ? "无" : string.Join("，", registered))}；未生效：{(failed.Count == 0 ? "无" : string.Join("；", failed))}");
+
+        if (notifyFailures && failed.Count > 0)
+        {
+            NotificationHost.Show("部分快捷键未生效",
+                "以下全局快捷键没能注册，可能被其它程序占用：",
+                string.Join("\n", failed), warning: true);
+        }
+    }
+
+    private void UnregisterRegisteredHotkeys(IntPtr hwnd)
+    {
+        if (hwnd == IntPtr.Zero) return;
+
+        foreach (var id in _registeredHotkeyIds)
+            UnregisterHotKey(hwnd, id);
+
+        _registeredHotkeyIds.Clear();
     }
 
     private IntPtr HotkeyWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -330,6 +426,13 @@ public partial class MainWindow : SwissWindow
 
             case HotkeyShow:
                 ShowFromTray();
+                handled = true;
+                break;
+
+            case HotkeyNewTask:
+                // 在托盘/最小化或别的程序前台按热键：先把主窗叫回来，再打开新建下载任务对话框
+                ShowFromTray();
+                ShowAddTask();
                 handled = true;
                 break;
         }
@@ -656,9 +759,8 @@ public partial class MainWindow : SwissWindow
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (SearchHint is not null)
-            SearchHint.Visibility = string.IsNullOrEmpty(SearchBox.Text) ? Visibility.Visible : Visibility.Collapsed;
-
+        // 占位提示的显隐由 XAML 里的 MultiDataTrigger 处理：输入为空且搜索框没有键盘焦点时才显示，
+        // 聚焦时让开光标位置。
         ApplyFilter();
     }
 
@@ -918,23 +1020,41 @@ public partial class MainWindow : SwissWindow
 
     // ---------- 工具栏 ----------
 
-    private void NewTask_Click(object sender, RoutedEventArgs e)
+    private void NewTask_Click(object sender, RoutedEventArgs e) => ShowAddTask();
+
+    /// <summary>打开「新建下载任务」对话框；工具栏按钮和全局快捷键共用同一份逻辑。</summary>
+    private void ShowAddTask()
     {
+        // 对话框已经开着（例如连续按热键）时不再叠第二个，激活已有窗口即可
+        if (_addTaskWindow != null)
+        {
+            try { _addTaskWindow.Activate(); } catch { }
+            return;
+        }
+
         var dlg = new AddTaskWindow(_settings.DefaultFolder, _settings.DefaultThreads, "",
                                     _manager.Tasks.Select(t => t.Url))
         {
             Owner = this
         };
 
-        if (dlg.ShowDialog() != true) return;
-
-        foreach (var task in dlg.CreatedTasks)
+        _addTaskWindow = dlg;
+        try
         {
-            _manager.Tasks.Add(task);
-            if (dlg.StartNow) _manager.Start(task);
-        }
+            if (dlg.ShowDialog() != true) return;
 
-        AppServices.SaveTasks();
+            foreach (var task in dlg.CreatedTasks)
+            {
+                _manager.Tasks.Add(task);
+                if (dlg.StartNow) _manager.Start(task);
+            }
+
+            AppServices.SaveTasks();
+        }
+        finally
+        {
+            _addTaskWindow = null;
+        }
     }
 
 
@@ -1083,6 +1203,9 @@ public partial class MainWindow : SwissWindow
 
         // 端口 / 开关变化后重启接管服务
         StartBridge();
+
+        // 设置窗已把校验后的组合键写回 _settings：立即注销旧键并按新键重注册
+        ReloadHotkeysFromSettings();
     }
 
     // ---------- 右键菜单 ----------
@@ -1760,14 +1883,6 @@ public partial class MainWindow : SwissWindow
     private void FlushDoneBatch()
     {
         _doneTimer.Stop();
-        _hotkeySource?.RemoveHook(HotkeyWndProc);
-
-        var handle = new WindowInteropHelper(this).Handle;
-        if (handle != IntPtr.Zero)
-        {
-            UnregisterHotKey(handle, HotkeyPauseAll);
-            UnregisterHotKey(handle, HotkeyShow);
-        }
 
         if (_doneBatch.Count == 0) return;
 
@@ -1811,14 +1926,6 @@ public partial class MainWindow : SwissWindow
                 {
                     _doneBatch.Add(task);
                     _doneTimer.Stop();
-        _hotkeySource?.RemoveHook(HotkeyWndProc);
-
-        var handle = new WindowInteropHelper(this).Handle;
-        if (handle != IntPtr.Zero)
-        {
-            UnregisterHotKey(handle, HotkeyPauseAll);
-            UnregisterHotKey(handle, HotkeyShow);
-        }
                     _doneTimer.Start();
                 }
 
@@ -2079,14 +2186,10 @@ public partial class MainWindow : SwissWindow
         _clipTimer.Stop();
         _saveTimer.Stop();
         _doneTimer.Stop();
-        _hotkeySource?.RemoveHook(HotkeyWndProc);
-
         var handle = new WindowInteropHelper(this).Handle;
-        if (handle != IntPtr.Zero)
-        {
-            UnregisterHotKey(handle, HotkeyPauseAll);
-            UnregisterHotKey(handle, HotkeyShow);
-        }
+        UnregisterRegisteredHotkeys(handle);
+        _hotkeySource?.RemoveHook(HotkeyWndProc);
+        _hotkeySource = null;
 
         AppServices.SaveTasks();
         _manager.Shutdown();
@@ -2095,4 +2198,246 @@ public partial class MainWindow : SwissWindow
         _tray?.Dispose();
         _tray = null;
     }
+
+    // ---------- 快捷键文本解析 / 格式化（设置窗校验与主窗注册共用） ----------
+
+    /// <summary>
+    /// 把 "Ctrl+Alt+D" 这类文本解析成 Win32 热键规格。
+    /// 留空合法（表示禁用该动作）；不合法时返回 false 并给出中文原因，绝不抛出异常。
+    /// 支持修饰键 Ctrl/Control、Alt、Shift（至少一个），主键 A-Z、0-9、F1-F24 及少量常用扩展键；
+    /// 拒绝 Win 键、纯修饰键、多个主键和未知内容。
+    /// </summary>
+    internal static bool TryParseHotkey(string? text, out HotkeySpec? spec, out string error)
+    {
+        spec = null;
+        error = "";
+
+        if (string.IsNullOrWhiteSpace(text)) return true;
+
+        var tokens = text.Trim().Split('+');
+        uint modifiers = 0;
+        string? mainName = null;
+        uint mainVk = 0;
+
+        foreach (var rawToken in tokens)
+        {
+            var token = rawToken.Trim();
+
+            if (token.Length == 0)
+            {
+                error = "格式不正确：出现了多余的「+」。示例：Ctrl+Alt+D";
+                return false;
+            }
+
+            switch (token.ToUpperInvariant())
+            {
+                case "CTRL":
+                case "CONTROL":
+                    modifiers |= HotkeySpec.ModControl;
+                    continue;
+                case "ALT":
+                    modifiers |= HotkeySpec.ModAlt;
+                    continue;
+                case "SHIFT":
+                    modifiers |= HotkeySpec.ModShift;
+                    continue;
+                case "WIN":
+                case "WINDOWS":
+                case "META":
+                case "SUPER":
+                case "CMD":
+                    error = "不支持 Win 键，请使用 Ctrl / Alt / Shift 组合。";
+                    return false;
+            }
+
+            if (mainName != null)
+            {
+                error = $"无法识别「{token}」：一个快捷键只能有一个主键。";
+                return false;
+            }
+
+            if (!TryParseMainKey(token, out mainVk, out var keyName))
+            {
+                error = $"无法识别「{token}」：主键支持 A-Z、0-9、F1-F24、Space、Insert、Home、End、PageUp、PageDown 和方向键。";
+                return false;
+            }
+
+            mainName = keyName;
+        }
+
+        if (mainName is null)
+        {
+            error = "缺少主键，例如 D、1 或 F1-F24。";
+            return false;
+        }
+
+        if (modifiers == 0)
+        {
+            error = "至少需要按住 Ctrl、Alt 或 Shift 中的一个修饰键。";
+            return false;
+        }
+
+        spec = new HotkeySpec(modifiers, mainVk, FormatHotkeyModifiers(modifiers) + "+" + mainName);
+        return true;
+    }
+
+    /// <summary>
+    /// 把按键捕获得到的「修饰键状态 + WPF Key」转成热键规格；校验规则与 <see cref="TryParseHotkey"/> 一致。
+    /// </summary>
+    internal static bool TryCreateHotkey(ModifierKeys modifiers, Key key, out HotkeySpec? spec, out string error)
+    {
+        spec = null;
+        error = "";
+
+        if ((modifiers & ModifierKeys.Windows) != 0)
+        {
+            error = "不支持 Win 键，请使用 Ctrl / Alt / Shift 组合。";
+            return false;
+        }
+
+        uint mods = 0;
+        if ((modifiers & ModifierKeys.Control) != 0) mods |= HotkeySpec.ModControl;
+        if ((modifiers & ModifierKeys.Alt) != 0) mods |= HotkeySpec.ModAlt;
+        if ((modifiers & ModifierKeys.Shift) != 0) mods |= HotkeySpec.ModShift;
+
+        if (mods == 0)
+        {
+            error = "至少需要按住 Ctrl、Alt 或 Shift 中的一个修饰键。";
+            return false;
+        }
+
+        if (!TryMapKey(key, out var vk, out var name))
+        {
+            error = "不支持这个主键：请用 A-Z、0-9、F1-F24、Space、Insert、Home、End、PageUp、PageDown 或方向键。";
+            return false;
+        }
+
+        spec = new HotkeySpec(mods, vk, FormatHotkeyModifiers(mods) + "+" + name);
+        return true;
+    }
+
+    /// <summary>
+    /// 给设置页回显用：null 用默认值，合法文本转成规范格式（如 Ctrl+Alt+D），空串保持禁用。
+    /// 损坏的旧配置回退到默认值，避免设置页一打开就显示无法解析的内容。
+    /// </summary>
+    internal static string NormalizeHotkeyText(string? text, string fallback)
+    {
+        if (text is null) return fallback;
+        return TryParseHotkey(text, out var spec, out _) ? spec?.Display ?? "" : fallback;
+    }
+
+    private static string FormatHotkeyModifiers(uint modifiers)
+    {
+        var parts = new List<string>(3);
+        if ((modifiers & HotkeySpec.ModControl) != 0) parts.Add("Ctrl");
+        if ((modifiers & HotkeySpec.ModAlt) != 0) parts.Add("Alt");
+        if ((modifiers & HotkeySpec.ModShift) != 0) parts.Add("Shift");
+        return string.Join("+", parts);
+    }
+
+    private static bool TryParseMainKey(string token, out uint vk, out string name)
+    {
+        vk = 0;
+        name = "";
+
+        var upper = token.Trim().ToUpperInvariant();
+        if (upper.Length == 1)
+        {
+            var c = upper[0];
+            if (c is >= 'A' and <= 'Z')
+            {
+                vk = (uint)(0x41 + (c - 'A'));
+                name = c.ToString();
+                return true;
+            }
+
+            if (c is >= '0' and <= '9')
+            {
+                vk = (uint)(0x30 + (c - '0'));
+                name = c.ToString();
+                return true;
+            }
+        }
+
+        if (upper.Length is >= 2 and <= 3 && upper[0] == 'F'
+            && int.TryParse(upper.AsSpan(1), out var fn)
+            && fn is >= 1 and <= 24
+            && string.Equals(upper, "F" + fn, StringComparison.Ordinal))
+        {
+            vk = (uint)(0x70 + fn - 1);
+            name = "F" + fn;
+            return true;
+        }
+
+        switch (upper)
+        {
+            case "SPACE": vk = 0x20; name = "Space"; return true;
+            case "INSERT": vk = 0x2D; name = "Insert"; return true;
+            case "HOME": vk = 0x24; name = "Home"; return true;
+            case "END": vk = 0x23; name = "End"; return true;
+            case "PAGEUP": vk = 0x21; name = "PageUp"; return true;
+            case "PAGEDOWN": vk = 0x22; name = "PageDown"; return true;
+            case "UP": vk = 0x26; name = "Up"; return true;
+            case "DOWN": vk = 0x28; name = "Down"; return true;
+            case "LEFT": vk = 0x25; name = "Left"; return true;
+            case "RIGHT": vk = 0x27; name = "Right"; return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryMapKey(Key key, out uint vk, out string name)
+    {
+        vk = 0;
+        name = "";
+
+        var code = (int)key;
+        if (code >= (int)Key.A && code <= (int)Key.Z)
+        {
+            vk = (uint)KeyInterop.VirtualKeyFromKey(key);
+            name = key.ToString();
+            return true;
+        }
+
+        if (code >= (int)Key.D0 && code <= (int)Key.D9)
+        {
+            vk = (uint)KeyInterop.VirtualKeyFromKey(key);
+            name = ((char)('0' + (code - (int)Key.D0))).ToString();
+            return true;
+        }
+
+        if (code >= (int)Key.F1 && code <= (int)Key.F24)
+        {
+            vk = (uint)KeyInterop.VirtualKeyFromKey(key);
+            name = key.ToString();
+            return true;
+        }
+
+        switch (key)
+        {
+            case Key.Space: vk = 0x20; name = "Space"; return true;
+            case Key.Insert: vk = 0x2D; name = "Insert"; return true;
+            case Key.Home: vk = 0x24; name = "Home"; return true;
+            case Key.End: vk = 0x23; name = "End"; return true;
+            case Key.PageUp: vk = 0x21; name = "PageUp"; return true;
+            case Key.PageDown: vk = 0x22; name = "PageDown"; return true;
+            case Key.Up: vk = 0x26; name = "Up"; return true;
+            case Key.Down: vk = 0x28; name = "Down"; return true;
+            case Key.Left: vk = 0x25; name = "Left"; return true;
+            case Key.Right: vk = 0x27; name = "Right"; return true;
+        }
+
+        return false;
+    }
+}
+
+/// <summary>解析并格式化后的全局快捷键规格：Modifiers 为 Win32 MOD_* 标志，VirtualKey 为虚拟键码。</summary>
+internal readonly record struct HotkeySpec(uint Modifiers, uint VirtualKey, string Display)
+{
+    internal const uint ModAlt = 0x0001;
+    internal const uint ModControl = 0x0002;
+    internal const uint ModShift = 0x0004;
+
+    internal bool SameCombination(HotkeySpec other)
+        => Modifiers == other.Modifiers && VirtualKey == other.VirtualKey;
 }

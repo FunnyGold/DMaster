@@ -86,6 +86,7 @@
                     <ListBoxItem Content="文件处理" Tag="media"/>
                     <ListBoxItem Content="BitTorrent" Tag="bt"/>
                     <ListBoxItem Content="定时下载" Tag="schedule"/>
+                    <ListBoxItem Content="快捷键" Tag="hotkeys"/>
                 </ListBox>
             </Grid>
         </Border>
@@ -733,6 +734,166 @@
                     <TextBlock FontSize="11" Foreground="{DynamicResource TextSub}"
                                Margin="0,6,0,0" TextWrapping="Wrap"
                                Text="配合「启动与后台」里的托盘选项用：晚上挂着，到点自己开始下。"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ===== 快捷键 ===== -->
+            <ScrollViewer x:Name="PageHotkeys" Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,10,0">
+                    <TextBlock Text="快捷键" FontSize="30" FontWeight="Bold" Margin="0,0,0,4"
+                               Foreground="{DynamicResource Swiss.Ink}"/>
+                    <TextBlock Text="GLOBAL HOTKEYS / 03 ACTIONS" FontFamily="Cascadia Mono, Consolas" FontSize="10"
+                               FontWeight="SemiBold" Foreground="{DynamicResource Swiss.TextMuted}" Margin="0,0,0,12"/>
+                    <TextBlock FontSize="12" Foreground="{DynamicResource Swiss.TextMuted}" TextWrapping="Wrap"
+                               Margin="0,0,0,10"
+                               Text="在任意程序前台都能触发的全局组合键。点击输入框或「按下新快捷键」后直接按下新组合；按 Esc 取消录入，Backspace / Delete 或「清除」可禁用对应动作。"/>
+
+                    <!-- 01 显示主窗口 -->
+                    <Border BorderBrush="{DynamicResource Swiss.Hairline}" BorderThickness="0,1.5,0,0" Padding="0,14,0,13">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="01" FontFamily="Cascadia Mono, Consolas" FontSize="10.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Swiss.Accent}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="显示主窗口" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Swiss.Ink}"/>
+                                </StackPanel>
+                                <TextBlock Text="从托盘或其它程序把 DMaster 主窗口叫到前台" FontSize="11.5"
+                                           Foreground="{DynamicResource Swiss.TextMuted}" Margin="0,3,0,0"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <TextBox x:Name="HotkeyShowBox" Grid.Column="1" Width="184" Height="34" IsReadOnly="True"
+                                     IsReadOnlyCaretVisible="False" FontFamily="Cascadia Mono, Consolas" FontSize="12.5"
+                                     FontWeight="SemiBold" TextAlignment="Center" HorizontalContentAlignment="Center"
+                                     VerticalContentAlignment="Center" Padding="8,0"
+                                     Background="{DynamicResource Swiss.Surface}" Foreground="{DynamicResource Swiss.Ink}"
+                                     BorderBrush="{DynamicResource Swiss.Frame}" BorderThickness="1.5"
+                                     FocusVisualStyle="{StaticResource Swiss.FocusVisual}"
+                                     AutomationProperties.Name="显示主窗口快捷键"
+                                     ToolTip="点击后按下新的组合键；Esc 取消，Backspace / Delete 清除禁用"
+                                     LostKeyboardFocus="HotkeyBox_LostKeyboardFocus"
+                                     PreviewMouseLeftButtonDown="HotkeyBox_PreviewMouseLeftButtonDown"
+                                     PreviewKeyDown="HotkeyBox_PreviewKeyDown"/>
+                            <Button Grid.Column="2" Content="按下新快捷键" Style="{StaticResource Swiss.SecondaryButton}"
+                                    Height="34" MinWidth="0" Padding="12,0" FontSize="12" Margin="8,0,0,0"
+                                    Tag="{Binding ElementName=HotkeyShowBox}" Click="HotkeyCaptureBtn_Click"
+                                    AutomationProperties.Name="按下新快捷键（显示主窗口）"/>
+                            <Button Grid.Column="3" Content="清除" Style="{StaticResource Swiss.GhostButton}"
+                                    Height="34" Padding="7,0" FontSize="12" Margin="4,0,0,0"
+                                    Tag="{Binding ElementName=HotkeyShowBox}" Click="HotkeyClearBtn_Click"
+                                    AutomationProperties.Name="清除显示主窗口快捷键"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- 02 暂停全部任务 -->
+                    <Border BorderBrush="{DynamicResource Swiss.Hairline}" BorderThickness="0,1.5,0,0" Padding="0,14,0,13">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="02" FontFamily="Cascadia Mono, Consolas" FontSize="10.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Swiss.Accent}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="暂停全部任务" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Swiss.Ink}"/>
+                                </StackPanel>
+                                <TextBlock Text="立即暂停所有正在下载 / 等待中的任务" FontSize="11.5"
+                                           Foreground="{DynamicResource Swiss.TextMuted}" Margin="0,3,0,0"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <TextBox x:Name="HotkeyPauseBox" Grid.Column="1" Width="184" Height="34" IsReadOnly="True"
+                                     IsReadOnlyCaretVisible="False" FontFamily="Cascadia Mono, Consolas" FontSize="12.5"
+                                     FontWeight="SemiBold" TextAlignment="Center" HorizontalContentAlignment="Center"
+                                     VerticalContentAlignment="Center" Padding="8,0"
+                                     Background="{DynamicResource Swiss.Surface}" Foreground="{DynamicResource Swiss.Ink}"
+                                     BorderBrush="{DynamicResource Swiss.Frame}" BorderThickness="1.5"
+                                     FocusVisualStyle="{StaticResource Swiss.FocusVisual}"
+                                     AutomationProperties.Name="暂停全部任务快捷键"
+                                     ToolTip="点击后按下新的组合键；Esc 取消，Backspace / Delete 清除禁用"
+                                     LostKeyboardFocus="HotkeyBox_LostKeyboardFocus"
+                                     PreviewMouseLeftButtonDown="HotkeyBox_PreviewMouseLeftButtonDown"
+                                     PreviewKeyDown="HotkeyBox_PreviewKeyDown"/>
+                            <Button Grid.Column="2" Content="按下新快捷键" Style="{StaticResource Swiss.SecondaryButton}"
+                                    Height="34" MinWidth="0" Padding="12,0" FontSize="12" Margin="8,0,0,0"
+                                    Tag="{Binding ElementName=HotkeyPauseBox}" Click="HotkeyCaptureBtn_Click"
+                                    AutomationProperties.Name="按下新快捷键（暂停全部任务）"/>
+                            <Button Grid.Column="3" Content="清除" Style="{StaticResource Swiss.GhostButton}"
+                                    Height="34" Padding="7,0" FontSize="12" Margin="4,0,0,0"
+                                    Tag="{Binding ElementName=HotkeyPauseBox}" Click="HotkeyClearBtn_Click"
+                                    AutomationProperties.Name="清除暂停全部任务快捷键"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- 03 新建下载任务 -->
+                    <Border BorderBrush="{DynamicResource Swiss.Hairline}" BorderThickness="0,1.5,0,0" Padding="0,14,0,13">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="03" FontFamily="Cascadia Mono, Consolas" FontSize="10.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Swiss.Accent}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="新建下载任务" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource Swiss.Ink}"/>
+                                </StackPanel>
+                                <TextBlock Text="呼出主窗口并打开「新建下载任务」对话框" FontSize="11.5"
+                                           Foreground="{DynamicResource Swiss.TextMuted}" Margin="0,3,0,0"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <TextBox x:Name="HotkeyNewBox" Grid.Column="1" Width="184" Height="34" IsReadOnly="True"
+                                     IsReadOnlyCaretVisible="False" FontFamily="Cascadia Mono, Consolas" FontSize="12.5"
+                                     FontWeight="SemiBold" TextAlignment="Center" HorizontalContentAlignment="Center"
+                                     VerticalContentAlignment="Center" Padding="8,0"
+                                     Background="{DynamicResource Swiss.Surface}" Foreground="{DynamicResource Swiss.Ink}"
+                                     BorderBrush="{DynamicResource Swiss.Frame}" BorderThickness="1.5"
+                                     FocusVisualStyle="{StaticResource Swiss.FocusVisual}"
+                                     AutomationProperties.Name="新建下载任务快捷键"
+                                     ToolTip="点击后按下新的组合键；Esc 取消，Backspace / Delete 清除禁用"
+                                     LostKeyboardFocus="HotkeyBox_LostKeyboardFocus"
+                                     PreviewMouseLeftButtonDown="HotkeyBox_PreviewMouseLeftButtonDown"
+                                     PreviewKeyDown="HotkeyBox_PreviewKeyDown"/>
+                            <Button Grid.Column="2" Content="按下新快捷键" Style="{StaticResource Swiss.SecondaryButton}"
+                                    Height="34" MinWidth="0" Padding="12,0" FontSize="12" Margin="8,0,0,0"
+                                    Tag="{Binding ElementName=HotkeyNewBox}" Click="HotkeyCaptureBtn_Click"
+                                    AutomationProperties.Name="按下新快捷键（新建下载任务）"/>
+                            <Button Grid.Column="3" Content="清除" Style="{StaticResource Swiss.GhostButton}"
+                                    Height="34" Padding="7,0" FontSize="12" Margin="4,0,0,0"
+                                    Tag="{Binding ElementName=HotkeyNewBox}" Click="HotkeyClearBtn_Click"
+                                    AutomationProperties.Name="清除新建下载任务快捷键"/>
+                        </Grid>
+                    </Border>
+
+                    <Border BorderBrush="{DynamicResource Swiss.Hairline}" BorderThickness="0,1.5,0,0"/>
+
+                    <Grid Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="HotkeyHint" Grid.Column="0" FontSize="11.5" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource Swiss.TextMuted}" VerticalAlignment="Center" Margin="0,0,12,0"
+                                   Text="点击输入框或「按下新快捷键」开始录入；Esc 取消，Backspace / Delete 清除。"/>
+                        <Button x:Name="ResetHotkeysBtn" Grid.Column="1" Content="恢复默认"
+                                Style="{StaticResource Swiss.SecondaryButton}" Height="34" Padding="14,0"
+                                FontSize="12" VerticalAlignment="Top" Click="ResetHotkeysBtn_Click"
+                                AutomationProperties.Name="恢复默认快捷键"/>
+                    </Grid>
+
+                    <TextBlock FontSize="11" Foreground="{DynamicResource Swiss.TextMuted}" Margin="0,14,0,0"
+                               TextWrapping="Wrap"
+                               Text="规则：至少包含一个修饰键（Ctrl / Alt / Shift）和一个主键（A-Z、0-9、F1-F24，以及 Space、Insert、Home、End、PageUp、PageDown、方向键）；不支持 Win 键，也不能只按修饰键。三个动作不能使用相同组合；留空表示禁用该动作。点击「保存」后立即生效。"/>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

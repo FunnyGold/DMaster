@@ -5,7 +5,7 @@ DMaster 本地 UI 冒烟（不联网、不改真实安装/下载）：
 做四件事：
   1. 在 tools\DMaster.SmokeTest\bin\Release\net10.0\uismoke 下建隔离副本和假任务；
   2. UIA 校验主窗关键控件/四行任务/有选中项后按钮启用，三个宽度无越界控件；
-  3. 打开设置页，验证 8 组导航 + 切深色（保存持久化）+ 再切回浅色；
+  3. 打开设置页，验证 9 组导航（含快捷键页默认值）+ 切深色（保存持久化）+ 再切回浅色；
   4. 检查 diag.log 无未处理异常，停掉并清理自己的隔离副本。
 #>
 param(
@@ -87,6 +87,17 @@ function Get-ProcessCopy {
 function Find-ByAutomationId($root, [string]$id) {
     $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::AutomationIdProperty, $id)
     return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
+}
+
+function Get-TextBoxValue($root, [string]$id) {
+    $el = Find-ByAutomationId $root $id
+    if ($null -eq $el) { return $null }
+    try {
+        $vp = $el.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+        return $vp.Current.Value
+    } catch {
+        return $el.Current.Name
+    }
 }
 
 function Get-All($root) {
@@ -342,15 +353,24 @@ try {
     }
     $nav = @()
     foreach ($e in (Get-All $settings)) { try { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.ListItem') { $nav += $e.Current.Name } } catch {} }
-    Assert-True ($nav.Count -ge 8) "设置页 8 个导航项（实际 $($nav.Count)）"
-    foreach ($navName in @('下载','外观与通知','启动与后台','浏览器集成','网络代理','文件处理','BitTorrent','定时下载')) {
+    Assert-True ($nav.Count -ge 9) "设置页至少 9 个导航项（实际 $($nav.Count)）"
+    foreach ($navName in @('下载','外观与通知','启动与后台','浏览器集成','网络代理','文件处理','BitTorrent','定时下载','快捷键')) {
         Select-NavItem $settings $navName
         Start-Sleep -Milliseconds 350
         $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
         # 设置页内容在 ScrollViewer 中可纵向滚动，只要求所有可见控件不横向越界（纵向在滚动区内可达）
         Assert-ControlsInsideWindow $settings "设置页 $navName" -HorizontalOnly
     }
-    Assert-True $true '设置页 8 个分页均可切换，控件不横向越界'
+    Assert-True $true '设置页 9 个分页均可切换，控件不横向越界'
+    Select-NavItem $settings '快捷键'
+    Start-Sleep -Milliseconds 450
+    $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
+    foreach ($id in @('HotkeyShowBox','HotkeyPauseBox','HotkeyNewBox','ResetHotkeysBtn')) {
+        Assert-True ($null -ne (Find-ByAutomationId $settings $id)) "快捷键页控件存在：$id"
+    }
+    Assert-True ((Get-TextBoxValue $settings 'HotkeyShowBox') -eq 'Ctrl+Alt+D') '默认「显示主窗口」快捷键显示为 Ctrl+Alt+D'
+    Assert-True ((Get-TextBoxValue $settings 'HotkeyPauseBox') -eq 'Ctrl+Alt+S') '默认「暂停全部任务」快捷键显示为 Ctrl+Alt+S'
+    Assert-True ((Get-TextBoxValue $settings 'HotkeyNewBox') -eq 'Ctrl+Alt+N') '默认「新建下载任务」快捷键显示为 Ctrl+Alt+N'
     Select-NavItem $settings '外观与通知'
     Start-Sleep -Milliseconds 500
     $dark = Find-ByAutomationId $settings 'DarkBox'

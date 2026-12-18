@@ -15,8 +15,11 @@ Windows 下载管理器：HTTP / HLS / DASH / BitTorrent / ED2K 接力，.NET 10
 - **BT 代理**：与「网络代理」隔离，可选不使用 / 系统代理 / PAC
 - **ED2K 接力**：可交给外部客户端或内置 eMule（需自行放置，见下）
 - **浏览器扩展**（MV3）：接管下载、页面链接/选中文字/媒体嗅探
+- **快捷键**：设置页「快捷键」可自定义 3 个全局热键（显示主窗口 / 暂停全部任务 / 新建下载任务），默认 `Ctrl+Alt+D` / `Ctrl+Alt+S` / `Ctrl+Alt+N`
 - **自动更新**：从 GitHub Release 的清单检查、SHA-256 校验、静默安装
 - **界面**：全自绘控件、「瑞士纸张」暖纸与夜间版主题、直角粗线与 IKB 强调色、托盘、连接面板、任务来源标签
+
+> 扩展从 1.9.0 起固定扩展 ID 为 `ppjglieahibafclegcolcmmdmhhpffop`，旧版未固定 key 的扩展需要在本机浏览器扩展管理页**重新加载/重新安装**新的 `browser-extension` 目录，DMaster 才会接受它的接管请求。
 
 ## 环境
 
@@ -83,7 +86,7 @@ https://github.com/FunnyGold/DMaster/releases/latest/download/dmaster-update.jso
 }
 ```
 
-下载后必须校验 SHA-256 一致才会运行安装包；设置里可以关闭自动检查或改清单地址。
+下载后必须校验 SHA-256 一致（缺失或非 64 位十六进制直接拒绝）才会运行安装包；清单/安装包/每跳重定向均要求 HTTPS。设置里可以关闭自动检查或改清单地址。
 
 ## eMule 与 ED2K
 

@@ -1,5 +1,7 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using DMaster.Core;
 
 namespace DMaster.App;
@@ -37,6 +39,10 @@ public partial class SettingsWindow : ChromeWindow
 
         FolderBox.Text = settings.DefaultFolder;
         TempFolderBox.Text = settings.TempFolder ?? "";
+
+        HotkeyShowBox.Text = MainWindow.NormalizeHotkeyText(settings.HotkeyShowWindow, AppSettings.DefaultHotkeyShowWindow);
+        HotkeyPauseBox.Text = MainWindow.NormalizeHotkeyText(settings.HotkeyPauseAll, AppSettings.DefaultHotkeyPauseAll);
+        HotkeyNewBox.Text = MainWindow.NormalizeHotkeyText(settings.HotkeyNewTask, AppSettings.DefaultHotkeyNewTask);
 
         ThreadBox.ItemsSource = ThreadOptions;
         ThreadBox.SelectedItem = ThreadOptions.Contains(settings.DefaultThreads) ? settings.DefaultThreads : 8;
@@ -221,6 +227,7 @@ public partial class SettingsWindow : ChromeWindow
         PageMedia.Visibility = tag == "media" ? Visibility.Visible : Visibility.Collapsed;
         PageSchedule.Visibility = tag == "schedule" ? Visibility.Visible : Visibility.Collapsed;
         PageBt.Visibility = tag == "bt" ? Visibility.Visible : Visibility.Collapsed;
+        PageHotkeys.Visibility = tag == "hotkeys" ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private readonly string _originalTheme;
@@ -532,6 +539,40 @@ public partial class SettingsWindow : ChromeWindow
 
     private void Ok_Click(object sender, RoutedEventArgs e)
     {
+        // 快捷键先校验：任何无效或互相冲突的组合都要阻止保存，避免写入后注册崩溃或静默失效
+        var hotkeyLabels = new[] { "显示主窗口", "暂停全部任务", "新建下载任务" };
+        var hotkeyBoxes = new[] { HotkeyShowBox, HotkeyPauseBox, HotkeyNewBox };
+        var parsedHotkeys = new HotkeySpec?[hotkeyBoxes.Length];
+
+        for (var i = 0; i < hotkeyBoxes.Length; i++)
+        {
+            if (!MainWindow.TryParseHotkey(hotkeyBoxes[i].Text, out var parsed, out var error))
+            {
+                AppServices.ShowError($"「{hotkeyLabels[i]}」的快捷键无效：\n{error}\n\n请重新录入，或点「恢复默认」。");
+                hotkeyBoxes[i].Focus();
+                return;
+            }
+
+            parsedHotkeys[i] = parsed;
+        }
+
+        for (var i = 0; i < parsedHotkeys.Length; i++)
+        {
+            if (parsedHotkeys[i] is not { } first) continue;
+
+            for (var j = i + 1; j < parsedHotkeys.Length; j++)
+            {
+                if (parsedHotkeys[j] is { } second && first.SameCombination(second))
+                {
+                    AppServices.ShowError(
+                        $"快捷键冲突：「{hotkeyLabels[i]}」和「{hotkeyLabels[j]}」不能使用同一个组合键（{first.Display}）。\n\n" +
+                        "请给其中一个换一个组合，或清除其中一个。");
+                    hotkeyBoxes[j].Focus();
+                    return;
+                }
+            }
+        }
+
         var ed2kWasEnabled = _settings.Ed2kEnabled;
         var lpdWasEnabled = _settings.TorrentLpd;
         var folder = FolderBox.Text.Trim();
@@ -747,6 +788,10 @@ public partial class SettingsWindow : ChromeWindow
             : UaBox.Text.Trim();
         _settings.DoneAction = DoneBox.SelectedValue as string ?? "None";
         _settings.Theme = DarkBox.IsChecked == true ? ThemeManager.Dark : ThemeManager.Light;
+        // 写回规范化后的文本；空字符串 = 禁用该动作的全局热键
+        _settings.HotkeyShowWindow = parsedHotkeys[0]?.Display ?? "";
+        _settings.HotkeyPauseAll = parsedHotkeys[1]?.Display ?? "";
+        _settings.HotkeyNewTask = parsedHotkeys[2]?.Display ?? "";
 
         SaveProxy();
 
@@ -783,5 +828,136 @@ public partial class SettingsWindow : ChromeWindow
 
         _settings.ProxyUsername = ProxyUserBox.Text.Trim();
         _settings.ProxyPassword = ProxyPassBox.Password;
+    }
+
+    // ---------- 快捷键页：录入 / 清除 / 恢复默认 ----------
+
+    private const string HotkeyCapturePlaceholder = "请按下快捷键…";
+    private const string HotkeyDefaultHint = "点击输入框或「按下新快捷键」开始录入；Esc 取消，Backspace / Delete 清除。";
+
+    private TextBox? _captureBox;
+    private string _capturePrevious = "";
+
+    private static string HotkeyActionName(TextBox box) => box.Name switch
+    {
+        nameof(HotkeyShowBox) => "显示主窗口",
+        nameof(HotkeyPauseBox) => "暂停全部任务",
+        _ => "新建下载任务"
+    };
+
+    private void HotkeyBox_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        // 点击输入框即进入录入状态（不依赖 GotKeyboardFocus，避免 Tab 经过时被误当成开始录入）
+        if (sender is TextBox box && _captureBox != box) BeginHotkeyCapture(box);
+    }
+
+    private void HotkeyBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is TextBox box && _captureBox == box)
+        {
+            EndHotkeyCapture(restorePrevious: true);
+            HotkeyHint.Text = HotkeyDefaultHint;
+        }
+    }
+
+    private void HotkeyBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (sender is not TextBox box || _captureBox != box) return;
+
+        // Alt 组合在 WPF 里是 Key.System，真正的按键在 SystemKey 里
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+
+        // 录入期间所有按键都由这里接管，避免 Enter 误触默认按钮「保存」或 Tab 把焦点跳走
+        e.Handled = true;
+
+        if (key == Key.Escape)
+        {
+            EndHotkeyCapture(restorePrevious: true);
+            HotkeyHint.Text = "已取消录入，原快捷键保持不变。";
+            return;
+        }
+
+        if (key is Key.Back or Key.Delete)
+        {
+            EndHotkeyCapture(restorePrevious: false);
+            box.Text = "";
+            HotkeyHint.Text = $"已清除「{HotkeyActionName(box)}」的快捷键：点击「保存」后该动作不再有全局热键。";
+            return;
+        }
+
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt
+            or Key.LeftShift or Key.RightShift)
+        {
+            HotkeyHint.Text = "已按住修饰键，继续按下主键（例如 D、1 或 F1）。";
+            return;
+        }
+
+        if (key is Key.LWin or Key.RWin || (Keyboard.Modifiers & ModifierKeys.Windows) != 0)
+        {
+            HotkeyHint.Text = "不支持 Win 键，请使用 Ctrl / Alt / Shift + 主键。";
+            return;
+        }
+
+        if (key == Key.System) return;
+
+        if (MainWindow.TryCreateHotkey(Keyboard.Modifiers, key, out var spec, out var error))
+        {
+            EndHotkeyCapture(restorePrevious: false);
+            box.Text = spec?.Display ?? "";
+            HotkeyHint.Text = $"已录入「{HotkeyActionName(box)}」：{box.Text}（点击「保存」后生效）。";
+        }
+        else
+        {
+            // 缺少修饰键或不支持的主键：不结束录入，让用户直接重按；Esc 取消并还原
+            HotkeyHint.Text = error + " 请重按，或按 Esc 取消。";
+        }
+    }
+
+    private void HotkeyCaptureBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: TextBox box }) return;
+        box.Focus();
+        Keyboard.Focus(box);
+        BeginHotkeyCapture(box);
+    }
+
+    private void HotkeyClearBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: TextBox box }) return;
+        EndHotkeyCapture(restorePrevious: false);
+        box.Text = "";
+        HotkeyHint.Text = $"已清除「{HotkeyActionName(box)}」的快捷键：点击「保存」后该动作不再有全局热键。";
+    }
+
+    private void ResetHotkeysBtn_Click(object sender, RoutedEventArgs e)
+    {
+        EndHotkeyCapture(restorePrevious: false);
+        HotkeyShowBox.Text = AppSettings.DefaultHotkeyShowWindow;
+        HotkeyPauseBox.Text = AppSettings.DefaultHotkeyPauseAll;
+        HotkeyNewBox.Text = AppSettings.DefaultHotkeyNewTask;
+        HotkeyHint.Text = "已恢复默认快捷键（Ctrl+Alt+D / Ctrl+Alt+S / Ctrl+Alt+N），点击「保存」后生效。";
+    }
+
+    private void BeginHotkeyCapture(TextBox box)
+    {
+        if (_captureBox == box) return;
+
+        // 上一行还在录入的话先还原，避免它的占位文本被保存进设置
+        EndHotkeyCapture(restorePrevious: true);
+
+        _captureBox = box;
+        _capturePrevious = box.Text;
+        box.Text = HotkeyCapturePlaceholder;
+        HotkeyHint.Text = $"正在录入「{HotkeyActionName(box)}」：请按下 Ctrl / Alt / Shift + 主键；Esc 取消，Backspace / Delete 清除。";
+    }
+
+    private void EndHotkeyCapture(bool restorePrevious)
+    {
+        var box = _captureBox;
+        if (box is null) return;
+
+        _captureBox = null;
+        if (restorePrevious) box.Text = _capturePrevious;
+        _capturePrevious = "";
     }
 }
