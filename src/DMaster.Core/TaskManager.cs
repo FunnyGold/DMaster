@@ -20,6 +20,9 @@ public sealed class TaskManager : IDisposable
     /// <summary>原本有进度却只能从头下时触发（任务、原因）。从后台线程发出。</summary>
     public event Action<DownloadTask, string>? ResumeReset;
 
+    /// <summary>任务真正从列表移除后触发（用于让界面层立刻落盘）。</summary>
+    public event Action<DownloadTask>? TaskRemoved;
+
     private readonly HttpClient _http;
     private readonly DownloadEngine _engine;
     private readonly TorrentEngine _torrent;
@@ -29,6 +32,7 @@ public sealed class TaskManager : IDisposable
     private readonly object _gate = new();
     private readonly Dictionary<string, Runner> _running = new();
     private readonly List<DownloadTask> _pending = new();
+    private readonly HashSet<string> _removing = new();
     private readonly System.Threading.Timer _ticker;
     private int _tickCount;
 
@@ -40,6 +44,15 @@ public sealed class TaskManager : IDisposable
 
         /// <summary>后台线程还在收尾时用户点了"继续"，等它退出后立刻重新排队。</summary>
         public bool Restart { get; set; }
+
+        /// <summary>Runner 真正结束（含 finally 收尾）时完成。</summary>
+        public TaskCompletionSource<bool> Exited { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // 以下字段只在 _gate 锁内读写：超时未退出时把删除/移除移交 finally。
+        public bool ExitHandled { get; set; }
+        public bool RemoveOnExit { get; set; }
+        public bool DeleteFilesOnExit { get; set; }
+        public SynchronizationContext? RemoveContext { get; set; }
     }
 
     public TaskManager(AppSettings settings)
@@ -83,6 +96,8 @@ public sealed class TaskManager : IDisposable
 
         lock (_gate)
         {
+            if (task.RemovalRequested || _removing.Contains(task.Id)) return;
+
             if (_running.TryGetValue(task.Id, out var running))
             {
                 // 正在收尾：记下来，等它退出后立即重新开始，避免"点继续没反应"
@@ -221,18 +236,124 @@ public sealed class TaskManager : IDisposable
     /// <summary>移除任务；deleteFiles 为 true 时同时删除 .part、断点信息和成品文件。</summary>
     public async Task RemoveAsync(DownloadTask task, bool deleteFiles)
     {
-        Pause(task);
+        var callerContext = SynchronizationContext.Current;
 
-        if (task.Kind == TaskKind.Torrent)
-            await _torrent.StopSeedingAsync(task.Id);
+        lock (_gate)
+        {
+            _removing.Add(task.Id);
+            task.RemovalRequested = true;
+            if (_running.TryGetValue(task.Id, out var existing))
+                existing.Restart = false;
+        }
+
+        var handedOff = false;
+        try
+        {
+            Pause(task);
+
+            if (task.Kind == TaskKind.Torrent)
+                await StopTorrentSeedingForRemovalAsync(task);
+
+            Runner? runner;
+            lock (_gate) _running.TryGetValue(task.Id, out runner);
+
+            if (runner != null && !runner.Exited.Task.IsCompleted)
+            {
+                var finished = await Task.WhenAny(runner.Exited.Task, Task.Delay(8000));
+                if (finished != runner.Exited.Task)
+                {
+                    lock (_gate)
+                    {
+                        // 8 秒仍没退出：移交 runner.finally 收尾（它会在引擎真正退出后删文件、移出列表）。
+                        if (!runner.ExitHandled)
+                        {
+                            runner.RemoveOnExit = true;
+                            runner.DeleteFilesOnExit = deleteFiles;
+                            runner.RemoveContext = callerContext;
+                            runner.Restart = false;
+                            handedOff = true;
+                        }
+                    }
+
+                    if (handedOff) return;
+
+                    // finally 已经接管了退出状态，只等它彻底跑完，再由当前调用方移除。
+                    await runner.Exited.Task;
+                }
+            }
+            else if (runner != null)
+            {
+                // 已退出但 finally 可能还在收尾（Exited 尚未完成），等它彻底结束。
+                await runner.Exited.Task;
+            }
+
+            var deleteHere = deleteFiles;
+
+            // BT 做种是独立后台会话：确认停止后再删数据文件，避免边做种边删。
+            if (task.Kind == TaskKind.Torrent)
+            {
+                await StopTorrentSeedingForRemovalAsync(task);
+                if (_torrent.IsSeeding(task.Id))
+                {
+                    deleteHere = false;
+                    CoreLog.Note("[warn] 任务做种尚未停止，已跳过删除任务文件");
+                }
+            }
+
+            RemoveFromListOnContext(task, callerContext);
+
+            if (deleteHere) DeleteFiles(task);
+        }
+        finally
+        {
+            if (!handedOff)
+            {
+                lock (_gate) _removing.Remove(task.Id);
+            }
+        }
+    }
+
+    /// <summary>停止某个 BT 任务的做种并等待后台会话退出；超时后由调用方决定不删文件。</summary>
+    private async Task StopTorrentSeedingForRemovalAsync(DownloadTask task)
+    {
+        if (task.Kind != TaskKind.Torrent) return;
+
+        try { await _torrent.StopSeedingAsync(task.Id); } catch { }
 
         var sw = Stopwatch.StartNew();
-        while (sw.ElapsedMilliseconds < 8000 && IsRunning(task))
-            await Task.Delay(50);
+        while (_torrent.IsSeeding(task.Id) && sw.ElapsedMilliseconds < 5000)
+        {
+            try { await Task.Delay(50); } catch { break; }
+        }
+    }
 
-        try { Tasks.Remove(task); } catch { }
+    /// <summary>
+    /// 在任务原调用方的同步上下文里把任务从 Tasks 移除，并触发 TaskRemoved。
+    /// 超时移交时 finally 跑在后台线程，WPF 的列表必须 Post 回 UI 线程再改。
+    /// </summary>
+    private void RemoveFromListOnContext(DownloadTask task, SynchronizationContext? context)
+    {
+        void Remove()
+        {
+            try { Tasks.Remove(task); } catch { }
+            lock (_gate) _removing.Remove(task.Id);
+            try { TaskRemoved?.Invoke(task); } catch { }
+        }
 
-        if (deleteFiles) DeleteFiles(task);
+        if (context != null && !ReferenceEquals(context, SynchronizationContext.Current))
+        {
+            try
+            {
+                context.Post(_ => Remove(), null);
+                return;
+            }
+            catch
+            {
+                // 上下文已不可用（窗口关闭等），退回当前线程直接移除。
+            }
+        }
+
+        Remove();
     }
 
     public static void DeleteFiles(DownloadTask task)
@@ -335,8 +456,10 @@ public sealed class TaskManager : IDisposable
                 {
                     // IndexOf 可能撞上 UI 线程正在 Move 的中间态返回 -1，那种排到最后别抢跑。
                     var task = _pending
+                        .Where(t => !t.RemovalRequested && !_removing.Contains(t.Id))
                         .OrderBy(t => order.TryGetValue(t, out var i) ? i : int.MaxValue)
-                        .First();
+                        .FirstOrDefault();
+                    if (task == null) break;
                     _pending.Remove(task);
 
                     var runner = new Runner { Task = task };
@@ -418,6 +541,9 @@ public sealed class TaskManager : IDisposable
             try
             {
                 var restart = false;
+                var removeOnExit = false;
+                var deleteOnExit = false;
+                SynchronizationContext? removeContext = null;
 
                 // 路径占用必须在这里放开，否则下一次下载会被迫改名
                 FileNaming.Release(task.FilePath);
@@ -425,20 +551,52 @@ public sealed class TaskManager : IDisposable
                 lock (_gate)
                 {
                     _running.Remove(task.Id);
-                    if (runner.Restart)
+                    runner.ExitHandled = true;
+
+                    if (runner.RemoveOnExit)
+                    {
+                        // 用户在 8 秒超时后把删除移交给了这里：等引擎真正退出后才删文件/移出列表。
+                        removeOnExit = true;
+                        deleteOnExit = runner.DeleteFilesOnExit;
+                        removeContext = runner.RemoveContext;
+                        runner.Restart = false;
+                    }
+                    else if (runner.Restart)
                     {
                         runner.Restart = false;
-                        restart = true;
+                        restart = !task.RemovalRequested;
                     }
                 }
 
                 Pump();
 
-                if (restart) Start(task);
+                if (removeOnExit)
+                {
+                    if (deleteOnExit)
+                    {
+                        if (task.Kind == TaskKind.Torrent)
+                            await StopTorrentSeedingForRemovalAsync(task);
+
+                        if (task.Kind != TaskKind.Torrent || !_torrent.IsSeeding(task.Id))
+                            DeleteFiles(task);
+                        else
+                            CoreLog.Note("[warn] 任务做种尚未停止，已跳过删除任务文件");
+                    }
+
+                    RemoveFromListOnContext(task, removeContext);
+                }
+                else if (restart)
+                {
+                    Start(task);
+                }
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine("[RunCoreAsync.finally] " + ex);
+            }
+            finally
+            {
+                runner.Exited.TrySetResult(true);
             }
         }
     }

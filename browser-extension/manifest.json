@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "DMaster 接管",
-  "version": "1.8.5",
+  "version": "1.9.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw+BHrGcWcOJ8o6NPli2nLPsU5gpG7qeJyuswKENJjpHAnBEfPvsagXKfRY5MUN7ui7K65ooXD/BSw1UTaq6PPK6fbaAEIDexZnw6fsi10OVHu70DVScV/3K0HMoI5HYbeYbd6L0mbgeouJ0uDMzDsHIgDPaP85dX/OUJLvArCMZg1vK6WHU1wbLElBNldy2KCnsmtIT9Vot+Z/sHatnxrI+moBECMuMBXOh/+yNNc0hTAM6LgvSPaT7cD8VQb5+5XzSDjpQIa8HzOdR/h1k0KgSL61P8CGapn24adhl9+4Ksac0w/7/nP8RmVNnEdg1G7PB1yBxVcMgz74nIImzbVQIDAQAB",
   "description": "把浏览器的下载和网页里的音视频交给本机的 DMaster 下载器。",
   "permissions": [
     "downloads",

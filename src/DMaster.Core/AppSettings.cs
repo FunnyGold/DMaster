@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace DMaster.Core;
 
 public sealed class AppSettings
@@ -246,6 +248,22 @@ public sealed class AppSettings
     /// <summary>连接面板高度（像素），拖动分隔条后记住。</summary>
     public int PeersPanelHeight { get; set; } = 228;
 
+    // ---- 全局快捷键 ----
+
+    /// <summary>全局快捷键默认组合。</summary>
+    public const string DefaultHotkeyShowWindow = "Ctrl+Alt+D";
+    public const string DefaultHotkeyPauseAll = "Ctrl+Alt+S";
+    public const string DefaultHotkeyNewTask = "Ctrl+Alt+N";
+
+    /// <summary>显示主窗口的全局快捷键（空字符串表示禁用该动作）。</summary>
+    public string HotkeyShowWindow { get; set; } = DefaultHotkeyShowWindow;
+
+    /// <summary>暂停全部任务的全局快捷键（空字符串表示禁用该动作）。</summary>
+    public string HotkeyPauseAll { get; set; } = DefaultHotkeyPauseAll;
+
+    /// <summary>新建下载任务的全局快捷键（空字符串表示禁用该动作）。</summary>
+    public string HotkeyNewTask { get; set; } = DefaultHotkeyNewTask;
+
     // ---- 定时下载 ----
 
     /// <summary>每天到点自动把所有待下载的任务开跑。</summary>
@@ -278,6 +296,7 @@ public sealed class AppSettings
     public string ProxyUsername { get; set; } = "";
 
     /// <summary>代理认证的密码。</summary>
+    [JsonConverter(typeof(ProtectedStringJsonConverter))]
     public string ProxyPassword { get; set; } = "";
 
     // ---- 扫描 ----

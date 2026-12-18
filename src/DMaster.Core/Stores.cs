@@ -1,5 +1,8 @@
+using System.Collections.Concurrent;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace DMaster.Core;
 
@@ -38,94 +41,291 @@ public static class DataPaths
 
 public static class Json
 {
-    public static readonly JsonSerializerOptions Options = new()
+    public static readonly JsonSerializerOptions Options = CreateOptions();
+
+    private static JsonSerializerOptions CreateOptions()
     {
-        WriteIndented = true,
-        PropertyNameCaseInsensitive = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    };
+        var resolver = new DefaultJsonTypeInfoResolver();
+        resolver.Modifiers.Add(ConfigureProtectedFields);
+
+        return new JsonSerializerOptions
+        {
+            WriteIndented = true,
+            PropertyNameCaseInsensitive = true,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            TypeInfoResolver = resolver
+        };
+    }
+
+    /// <summary>
+    /// 兜底给敏感字段挂上 DPAPI 转换器（Models 里的属性也标了 JsonConverter；
+    /// AppSettings.ProxyPassword 由这里先接管，不依赖 AppSettings.cs 是否已加特性）。
+    /// </summary>
+    private static void ConfigureProtectedFields(JsonTypeInfo typeInfo)
+    {
+        if (typeInfo.Kind != JsonTypeInfoKind.Object) return;
+
+        if (typeInfo.Type == typeof(AppSettings))
+        {
+            foreach (var property in typeInfo.Properties)
+            {
+                if (property.Name == nameof(AppSettings.ProxyPassword) && property.CustomConverter is null)
+                    property.CustomConverter = ProtectedStringJsonConverter.Instance;
+            }
+        }
+        else if (typeInfo.Type == typeof(DownloadTask))
+        {
+            foreach (var property in typeInfo.Properties)
+            {
+                if ((property.Name is nameof(DownloadTask.Cookie) or nameof(DownloadTask.Username) or nameof(DownloadTask.Password))
+                    && property.CustomConverter is null)
+                    property.CustomConverter = ProtectedStringJsonConverter.Instance;
+            }
+        }
+    }
 }
 
 public static class SettingsStore
 {
     public static AppSettings Load(string path)
     {
+        Exception? error = null;
         try
         {
-            if (File.Exists(path))
-            {
-                var json = File.ReadAllText(path);
-                var s = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(json, Json.Options);
-                if (s != null)
-                {
-                    // 老配置里是布尔开关：false 迁移成「不监视」，true/缺省走默认「只填入」
-                    if (s.WatchClipboard == false) s.ClipboardMode = ClipboardMode.Off;
-                    s.WatchClipboard = null;
+            if (!File.Exists(path)) return new AppSettings();
 
-                    s.DefaultThreads = Math.Clamp(s.DefaultThreads, 1, 32);
-                    s.BufferSizeKB = Math.Clamp(s.BufferSizeKB, 16, 1024);
-                    s.KeepCompletedCount = Math.Clamp(s.KeepCompletedCount, 0, 500);
-                    s.NotifyMaxVisible = Math.Clamp(s.NotifyMaxVisible, 1, 5);
-                    s.NotifyDurationMs = Math.Clamp(s.NotifyDurationMs, 2000, 15000);
-                    s.StreamParallelism = Math.Clamp(s.StreamParallelism, 1, 8);
-                    s.DiskMarginMB = Math.Clamp(s.DiskMarginMB, 0, 1024 * 1024);
-                    s.TorrentPort = Math.Clamp(s.TorrentPort, 1024, 65535);
-                    s.TorrentUploadLimitKB = Math.Clamp(s.TorrentUploadLimitKB, 0, 1024 * 1024);
-                    s.TorrentSeedRatio = Math.Clamp(s.TorrentSeedRatio, 0.1, 100);
-                    s.TorrentSeedMinutes = Math.Clamp(s.TorrentSeedMinutes, 1, 60 * 24 * 30);
-                    s.TorrentMetadataTimeoutSeconds = Math.Clamp(s.TorrentMetadataTimeoutSeconds, 30, 3600);
-                    s.SpeedScheduleLimitKB = Math.Clamp(s.SpeedScheduleLimitKB, 0, 1024 * 1024);
-                    s.MaxConcurrentTasks = Math.Clamp(s.MaxConcurrentTasks, 1, 10);
-                    if (s.ApiPort is < 1024 or > 65535) s.ApiPort = 51800;
-                    if (string.IsNullOrWhiteSpace(s.DefaultFolder))
-                        s.DefaultFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-                    return s;
-                }
+            var json = File.ReadAllText(path);
+            var s = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(json, Json.Options);
+            if (s != null)
+            {
+                Normalize(s);
+                return s;
             }
+
+            error = new JsonException("设置文件内容为 null");
         }
-        catch { /* 配置损坏时用默认值 */ }
+        catch (Exception ex)
+        {
+            error = ex;
+        }
+
+        // 损坏的设置先改名保留，再尝试读取上次成功保存的 .bak，绝不直接覆盖原文件。
+        var preserved = TryQuarantine(path, out var corruptPath);
+        CoreLog.Note(preserved
+            ? $"[warn] 设置文件读取失败（{error?.GetType().Name}），已备份为 {Path.GetFileName(corruptPath)}，尝试读取备份"
+            : $"[warn] 设置文件读取失败（{error?.GetType().Name}），且无法备份原文件，使用默认设置");
+
+        if (preserved && TryReadBackup<AppSettings>(path, out var backup) && backup != null)
+        {
+            CoreLog.Note("[warn] 已从设置备份恢复");
+            Normalize(backup);
+            try { AtomicWrite(path, System.Text.Json.JsonSerializer.Serialize(backup, Json.Options)); } catch { }
+            return backup;
+        }
+
         return new AppSettings();
+    }
+
+    private static void Normalize(AppSettings s)
+    {
+        // 老配置里是布尔开关：false 迁移成「不监视」，true/缺省走默认「只填入」
+        if (s.WatchClipboard == false) s.ClipboardMode = ClipboardMode.Off;
+        s.WatchClipboard = null;
+
+        s.DefaultThreads = Math.Clamp(s.DefaultThreads, 1, 32);
+        s.BufferSizeKB = Math.Clamp(s.BufferSizeKB, 16, 1024);
+        s.KeepCompletedCount = Math.Clamp(s.KeepCompletedCount, 0, 500);
+        s.NotifyMaxVisible = Math.Clamp(s.NotifyMaxVisible, 1, 5);
+        s.NotifyDurationMs = Math.Clamp(s.NotifyDurationMs, 2000, 15000);
+        s.StreamParallelism = Math.Clamp(s.StreamParallelism, 1, 8);
+        s.DiskMarginMB = Math.Clamp(s.DiskMarginMB, 0, 1024 * 1024);
+        s.TorrentPort = Math.Clamp(s.TorrentPort, 1024, 65535);
+        s.TorrentUploadLimitKB = Math.Clamp(s.TorrentUploadLimitKB, 0, 1024 * 1024);
+        s.TorrentSeedRatio = Math.Clamp(s.TorrentSeedRatio, 0.1, 100);
+        s.TorrentSeedMinutes = Math.Clamp(s.TorrentSeedMinutes, 1, 60 * 24 * 30);
+        s.TorrentMetadataTimeoutSeconds = Math.Clamp(s.TorrentMetadataTimeoutSeconds, 30, 3600);
+        s.SpeedScheduleLimitKB = Math.Clamp(s.SpeedScheduleLimitKB, 0, 1024 * 1024);
+        s.MaxConcurrentTasks = Math.Clamp(s.MaxConcurrentTasks, 1, 10);
+        if (s.ApiPort is < 1024 or > 65535) s.ApiPort = 51800;
+        if (string.IsNullOrWhiteSpace(s.DefaultFolder))
+            s.DefaultFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
     }
 
     public static void Save(AppSettings settings, string path)
     {
         try
         {
-            AtomicWrite(path, System.Text.Json.JsonSerializer.Serialize(settings, Json.Options));
+            var json = System.Text.Json.JsonSerializer.Serialize(settings, Json.Options);
+            AtomicWrite(path, json);
+            try { AtomicWrite(BackupPathFor(path), json); } catch { /* 备份失败不影响主文件保存 */ }
         }
         catch { /* 忽略保存失败 */ }
     }
 
+    internal static string BackupPathFor(string path) => path + ".bak";
+
+    private static bool TryReadBackup<T>(string path, out T? value)
+    {
+        value = default;
+        var backup = BackupPathFor(path);
+        try
+        {
+            if (!File.Exists(backup)) return false;
+            value = System.Text.Json.JsonSerializer.Deserialize<T>(File.ReadAllText(backup), Json.Options);
+            return value != null;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// 把损坏文件改名成 .corrupt-时间戳 保留下来；改名失败再尝试复制一份，
+    /// 仍失败时返回 false（调用方据此禁止覆盖写入）。
+    /// </summary>
+    internal static bool TryQuarantine(string path, out string? backupFile)
+    {
+        backupFile = null;
+        try
+        {
+            if (!File.Exists(path)) return true;
+
+            var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss-fff");
+            var candidate = $"{path}.corrupt-{stamp}";
+            for (var i = 1; File.Exists(candidate); i++)
+                candidate = $"{path}.corrupt-{stamp}-{i}";
+
+            try
+            {
+                File.Move(path, candidate);
+                backupFile = candidate;
+                return true;
+            }
+            catch
+            {
+                // 原文件被占用时改名会失败，至少先复制出一份，避免后续保存覆盖唯一副本。
+                File.Copy(path, candidate, overwrite: false);
+                backupFile = candidate;
+                CoreLog.Note($"[warn] 损坏文件改名失败，已复制备份为 {Path.GetFileName(candidate)}");
+                return true;
+            }
+        }
+        catch (Exception ex)
+        {
+            CoreLog.Note($"[warn] 备份损坏文件失败 {Path.GetFileName(path)}：{ex.GetType().Name}");
+            return false;
+        }
+    }
+
+    private static readonly ConcurrentDictionary<string, object> WriteGates =
+        new(StringComparer.OrdinalIgnoreCase);
+
     internal static void AtomicWrite(string path, string text)
     {
-        var dir = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        var tmp = path + ".tmp";
-        File.WriteAllText(tmp, text);
-        File.Move(tmp, path, overwrite: true);
+        var fullPath = Path.GetFullPath(path);
+        var gate = WriteGates.GetOrAdd(fullPath, static _ => new object());
+
+        lock (gate)
+        {
+            var dir = Path.GetDirectoryName(fullPath);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+
+            // 每次写都用同目录下的唯一临时文件：并发写不会互相截断，也不会把半写文件挪成正式文件。
+            var tmp = $"{fullPath}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp";
+            try
+            {
+                var bytes = Encoding.UTF8.GetBytes(text);
+                using (var stream = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(flushToDisk: true);
+                }
+
+                File.Move(tmp, fullPath, overwrite: true);
+            }
+            catch
+            {
+                // 失败时清掉本次临时文件，正式文件保持原样（File.Move 失败不会破坏目标文件）。
+                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+                throw;
+            }
+        }
     }
 }
 
 public sealed class TaskStore
 {
     private readonly string _path;
+    private bool _saveBlocked;
 
     public TaskStore(string path) => _path = path;
 
     public List<DownloadTask> Load()
     {
+        Exception? error = null;
         try
         {
-            if (!File.Exists(_path)) return new List<DownloadTask>();
+            if (!File.Exists(_path))
+            {
+                _saveBlocked = false;
+                return new List<DownloadTask>();
+            }
+
             var json = File.ReadAllText(_path);
             var list = System.Text.Json.JsonSerializer.Deserialize<List<DownloadTask>>(json, Json.Options);
-            return list ?? new List<DownloadTask>();
+            if (list != null)
+            {
+                _saveBlocked = false;
+                return list;
+            }
+
+            error = new JsonException("任务列表内容为 null");
         }
-        catch
+        catch (Exception ex)
         {
-            return new List<DownloadTask>();
+            error = ex;
         }
+
+        // 任务列表损坏：先改名保留原文件，再尝试 .bak，绝不静默当空列表后覆盖。
+        var preserved = SettingsStore.TryQuarantine(_path, out var corruptPath);
+        _saveBlocked = !preserved;
+
+        CoreLog.Note(preserved
+            ? $"[warn] 任务列表读取失败（{error?.GetType().Name}），已备份为 {Path.GetFileName(corruptPath)}，尝试读取备份"
+            : $"[warn] 任务列表读取失败（{error?.GetType().Name}），且无法备份原文件，已暂停覆盖写入");
+
+        if (!preserved) return new List<DownloadTask>();
+
+        try
+        {
+            var backup = SettingsStore.BackupPathFor(_path);
+            if (File.Exists(backup))
+            {
+                var backupJson = File.ReadAllText(backup);
+                var list = System.Text.Json.JsonSerializer.Deserialize<List<DownloadTask>>(backupJson, Json.Options);
+                if (list != null)
+                {
+                    CoreLog.Note($"[warn] 已从任务列表备份恢复 {list.Count} 条任务");
+                    // 把备份写回正式文件；失败也没关系，备份本身仍在。
+                    try { SettingsStore.AtomicWrite(_path, backupJson); } catch { }
+                    return list;
+                }
+
+                CoreLog.Note("[warn] 任务列表备份内容无效，按空列表启动");
+            }
+            else
+            {
+                CoreLog.Note("[warn] 没有可用的任务列表备份，按空列表启动");
+            }
+        }
+        catch (Exception ex)
+        {
+            CoreLog.Note($"[warn] 读取任务列表备份失败（{ex.GetType().Name}），按空列表启动");
+        }
+
+        return new List<DownloadTask>();
     }
 
     public void Save(IReadOnlyCollection<DownloadTask> tasks)
@@ -137,15 +337,33 @@ public sealed class TaskStore
     /// </summary>
     public bool SaveJson(string json)
     {
+        if (_saveBlocked)
+        {
+            CoreLog.Note("[warn] 任务列表原文件未能备份，已跳过覆盖保存");
+            return false;
+        }
+
         try
         {
             SettingsStore.AtomicWrite(_path, json);
-            return true;
         }
-        catch
+        catch (Exception ex)
         {
+            CoreLog.Note($"[warn] 保存任务列表失败：{ex.GetType().Name}");
             return false;
         }
+
+        // 成功保存后同步刷新 .bak，下次正式文件损坏时可用最新有效内容恢复。
+        try
+        {
+            SettingsStore.AtomicWrite(SettingsStore.BackupPathFor(_path), json);
+        }
+        catch (Exception ex)
+        {
+            CoreLog.Note($"[warn] 保存任务列表备份失败：{ex.GetType().Name}");
+        }
+
+        return true;
     }
 }
 
@@ -162,6 +380,8 @@ public sealed class TaskMeta
 
     public static void Save(DownloadTask task)
     {
+        // 已请求移除的任务由 TaskManager 统一收尾，后台定时器/收尾线程不能再写回 .part.json。
+        if (task.RemovalRequested) return;
         if (string.IsNullOrEmpty(task.FilePath)) return;
         var part = FileNaming.PartPath(task.FilePath);
         if (!File.Exists(part)) return;

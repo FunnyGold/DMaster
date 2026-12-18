@@ -142,7 +142,9 @@ public sealed class BrowserBridge : IDisposable
             if (duplicate != null)
                 return (true, "这个链接已经在下载列表里了", (string?)duplicate.Id);
 
-            var folder = string.IsNullOrWhiteSpace(req.Folder) ? _settings.DefaultFolder : req.Folder!;
+            // 安全：/add 不接受扩展提交的任意目录（忽略 req.Folder，避免恶意扩展把文件写到任意位置）。
+            // 目标只允许是用户在 DMaster 里设置的默认下载目录；默认目录不可写时沿用下面的应用兜底目录。
+            var folder = _settings.DefaultFolder;
 
             try { Directory.CreateDirectory(folder); }
             catch

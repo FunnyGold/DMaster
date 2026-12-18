@@ -96,13 +96,17 @@ public sealed class DownloadTask : INotifyPropertyChanged
 
     /// <summary>接管的浏览器下载会带上页面地址 / 站点 Cookie / 浏览器 UA。</summary>
     public string? Referer { get; set; }
+
+    [JsonConverter(typeof(ProtectedStringJsonConverter))]
     public string? Cookie { get; set; }
     public string? UserAgent { get; set; }
 
     /// <summary>HTTP Basic 认证的用户名，为空表示这个站点不需要认证。</summary>
+    [JsonConverter(typeof(ProtectedStringJsonConverter))]
     public string? Username { get; set; }
 
     /// <summary>HTTP Basic 认证的密码。</summary>
+    [JsonConverter(typeof(ProtectedStringJsonConverter))]
     public string? Password { get; set; }
 
     /// <summary>这个任务单独的限速（KB/s），0 表示跟随全局设置。</summary>
@@ -275,6 +279,10 @@ public sealed class DownloadTask : INotifyPropertyChanged
     /// <summary>这条任务是因为"同名文件已存在"被跳过的（瞬态，不存盘）。</summary>
     [JsonIgnore]
     public bool Skipped { get; set; }
+
+    /// <summary>TaskManager 已接管移除流程（瞬态，不存盘）：阻止后台线程继续写回断点信息。</summary>
+    [JsonIgnore]
+    internal volatile bool RemovalRequested;
 
     /// <summary>完成时刻（瞬态，不存盘），清理已完成任务时按它排序。</summary>
     [JsonIgnore]

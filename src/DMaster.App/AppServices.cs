@@ -20,6 +20,10 @@ public static class AppServices
         if (Initialized) return;
 
         DataPaths.Ensure();
+
+        // 先接上诊断出口：后面加载/备份损坏的设置与任务列表时，warn 才能写进 diag.log。
+        DownloadEngine.Log = Diag.Log;
+
         Store = new TaskStore(DataPaths.TasksFile);
         Settings = SettingsStore.Load(DataPaths.SettingsFile);
 
@@ -47,8 +51,11 @@ public static class AppServices
 
         Manager = new TaskManager(Settings);
 
-        // 引擎里"为什么放弃进度"这类判断写进 data\diag.log，出问题时能直接看
-        DownloadEngine.Log = Diag.Log;
+        // 移除任务（包括超时后由 runner 收尾移除）完成后立刻落盘，避免列表已删但 tasks.json 还留着。
+        Manager.TaskRemoved += _ =>
+        {
+            try { SaveTasks(); } catch { }
+        };
 
         foreach (var task in Store.Load())
         {
@@ -70,6 +77,7 @@ public static class AppServices
 
     /// <summary>上一次真正落盘的任务列表内容，用来跳过没变化的重复写入。</summary>
     private static string? _lastTasksJson;
+    private static readonly object SaveTasksGate = new();
 
     /// <summary>
     /// 保存任务列表。内容跟上次一样就直接返回——主界面每 3 秒调一次，
@@ -79,11 +87,31 @@ public static class AppServices
     {
         if (Store == null || Manager == null) return;
 
-        var json = System.Text.Json.JsonSerializer.Serialize(Manager.Tasks.ToArray(), Json.Options);
-        if (string.Equals(json, _lastTasksJson, StringComparison.Ordinal)) return;
+        string json;
+        try
+        {
+            json = System.Text.Json.JsonSerializer.Serialize(Manager.Tasks.ToArray(), Json.Options);
+        }
+        catch (Exception ex)
+        {
+            Diag.Log($"[warn] 序列化任务列表失败：{ex.GetType().Name}");
+            return;
+        }
 
-        _lastTasksJson = json;
-        Store.SaveJson(json);
+        lock (SaveTasksGate)
+        {
+            if (string.Equals(json, _lastTasksJson, StringComparison.Ordinal)) return;
+
+            if (Store.SaveJson(json))
+            {
+                _lastTasksJson = json;
+            }
+            else
+            {
+                // 只有真正写盘成功才更新缓存：失败时保持旧值，下次调用会重试同样的内容。
+                Diag.Log($"[warn] 保存任务列表失败（{json.Length} 字节），下次继续重试");
+            }
+        }
     }
 
     public static void SaveSettings()

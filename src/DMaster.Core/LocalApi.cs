@@ -14,6 +14,7 @@ public sealed class AddRequest
     public string? Cookie { get; set; }
     public string? UserAgent { get; set; }
     public string? FileName { get; set; }
+    /// <summary>已废弃：/add 出于安全考虑会忽略该字段，任务只落在默认下载目录。</summary>
     public string? Folder { get; set; }
     public int? Threads { get; set; }
     public bool? Start { get; set; }
@@ -129,10 +130,22 @@ public sealed class MediaReport
 /// <summary>
 /// 只监听 127.0.0.1 的本地 HTTP 接口，供浏览器扩展提交下载与嗅探结果。
 /// 自己用 TcpListener 实现最小 HTTP/1.1（不依赖 HTTP.sys，免 urlacl），只回 Connection: close。
-/// 拒绝来自普通网页的跨域请求：有 Origin 时必须来自扩展，没有 Origin 时必须是本机 Host。
+/// 拒绝来自普通网页和未授权扩展的跨域请求：有 Origin 时必须严格等于本扩展的固定 Origin，
+/// 没有 Origin 时（本机程序直连）必须是本机 Host。
 /// </summary>
 public sealed class LocalApiServer : IDisposable
 {
+    /// <summary>
+    /// 本扩展的固定 ID，由 browser-extension/manifest.json 里的 RSA 公钥（key）计算得出：
+    /// SHA-256(SPKI DER) 的前 16 字节，每个半字节映射为 a-p。Chrome/Edge 等 Chromium 浏览器共用
+    /// chrome-extension:// 前缀和同一个 ID；Firefox 的 moz-extension:// 使用另一套随机 UUID，不能共用该 ID。
+    /// 修改公钥或此常量时必须同步更新扩展 manifest，否则扩展会被 403 拒绝。
+    /// </summary>
+    public const string AllowedExtensionId = "ppjglieahibafclegcolcmmdmhhpffop";
+
+    /// <summary>唯一允许的浏览器扩展 Origin（严格相等，不带路径/斜杠，不做前缀匹配）。</summary>
+    public const string AllowedExtensionOrigin = "chrome-extension://" + AllowedExtensionId;
+
     private readonly Func<AddRequest, (bool Ok, string Message, string? TaskId)> _onAdd;
     private readonly Func<MediaReport, int> _onMedia;
     private readonly Func<object?>? _onStatus;
@@ -244,15 +257,16 @@ public sealed class LocalApiServer : IDisposable
                 var origin = Header(headers, "Origin") ?? "";
                 var host = Header(headers, "Host") ?? "";
 
-                if (method == "OPTIONS")
+                if (!IsAllowed(origin, host, Port))
                 {
-                    await RespondAsync(stream, 204, "text/plain", Array.Empty<byte>(), origin).ConfigureAwait(false);
+                    // 拒绝响应不回显请求的 Origin，避免给未授权来源放行 CORS。
+                    await JsonAsync(stream, 403, new { ok = false, error = "来源不被允许" }, "").ConfigureAwait(false);
                     return;
                 }
 
-                if (!IsAllowed(origin, host, Port))
+                if (method == "OPTIONS")
                 {
-                    await JsonAsync(stream, 403, new { ok = false, error = "来源不被允许" }, origin).ConfigureAwait(false);
+                    await RespondAsync(stream, 204, "text/plain", Array.Empty<byte>(), origin).ConfigureAwait(false);
                     return;
                 }
 
@@ -468,13 +482,8 @@ public sealed class LocalApiServer : IDisposable
 
     private static bool IsAllowed(string origin, string host, int port)
     {
-        if (!string.IsNullOrEmpty(origin))
-        {
-            return origin.StartsWith("chrome-extension://", StringComparison.OrdinalIgnoreCase)
-                || origin.StartsWith("moz-extension://", StringComparison.OrdinalIgnoreCase)
-                || origin.StartsWith("safari-web-extension://", StringComparison.OrdinalIgnoreCase)
-                || origin.StartsWith("extension://", StringComparison.OrdinalIgnoreCase);
-        }
+        if (origin.Length > 0)
+            return IsAllowedExtensionOrigin(origin);
 
         // 没有 Origin（本机程序直接调用）时，Host 必须是真正的回环地址。
         // 以前这里用 StartsWith："localhost.evil.com"、"127.0.0.1.example.com"
@@ -482,6 +491,13 @@ public sealed class LocalApiServer : IDisposable
         // 白送的一层纵深防御，不该留。
         return IsLoopbackHost(host, port);
     }
+
+    /// <summary>
+    /// 只接受本扩展的固定 Origin。不能用 StartsWith：任意其它扩展的
+    /// chrome-extension://&lt;别的ID&gt; 都曾能借此调用本地 API（/add 写任意目录、读嗅探状态等）。
+    /// </summary>
+    private static bool IsAllowedExtensionOrigin(string origin)
+        => string.Equals(origin, AllowedExtensionOrigin, StringComparison.Ordinal);
 
     /// <summary>严格的回环 Host 判断：只认 127.0.0.1 / localhost / [::1]，端口给了就得对得上。</summary>
     private static bool IsLoopbackHost(string host, int port)
@@ -616,11 +632,14 @@ public sealed class LocalApiServer : IDisposable
         head.Append("Cache-Control: no-store\r\n");
         head.Append("Connection: close\r\n");
 
-        head.Append("Access-Control-Allow-Origin: ")
-            .Append(string.IsNullOrEmpty(origin) ? "*" : origin).Append("\r\n");
-        head.Append("Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n");
-        head.Append("Access-Control-Allow-Headers: Content-Type\r\n");
-        head.Append("Access-Control-Max-Age: 600\r\n");
+        if (IsAllowedExtensionOrigin(origin))
+        {
+            head.Append("Access-Control-Allow-Origin: ").Append(AllowedExtensionOrigin).Append("\r\n");
+            head.Append("Vary: Origin\r\n");
+            head.Append("Access-Control-Allow-Methods: GET, POST, OPTIONS\r\n");
+            head.Append("Access-Control-Allow-Headers: Content-Type\r\n");
+            head.Append("Access-Control-Max-Age: 600\r\n");
+        }
         head.Append("\r\n");
 
         var headerBytes = Encoding.ASCII.GetBytes(head.ToString());
