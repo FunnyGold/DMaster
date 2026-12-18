@@ -52,6 +52,9 @@ public static class UpdateApplyHelper
     /// <summary>测试时可设为 1 以跳过 MessageBox（仍写日志、退出码与拉起原程序的行为不变）。</summary>
     public const string NoUiEnvironmentVariable = "DMASTER_UPDATE_HELPER_NO_UI";
 
+    /// <summary>由主进程给“复制到临时目录的助手”设置；只有这种进程才会安排退出后自删。</summary>
+    public const string HelperCopyEnvironmentVariable = "DMASTER_UPDATE_HELPER_COPY";
+
     private const int ParentWaitTimeoutMs = 30000;
 
     private static readonly JsonSerializerOptions PlanJsonOptions = new()
@@ -113,6 +116,7 @@ public static class UpdateApplyHelper
             Directory.CreateDirectory(workDir);
 
             var id = Guid.NewGuid().ToString("N");
+            CleanupOldHelperCopies(workDir);
             planPath = Path.Combine(workDir, $"apply-{id}.json");
             var plan = new UpdateApplyPlan
             {
@@ -139,13 +143,30 @@ public static class UpdateApplyHelper
                 return false;
             }
 
+            // 关键：助手不能继续从待替换的安装目录里运行。否则 installer 的 Restart Manager
+            // 会把正在等待安装结束的助手本身当成占用文件的程序，等待 30 秒后退出码 5。
+            // 先把当前单文件程序复制到临时目录，再从副本启动助手；安装目录里就不会再有本进程的锁。
+            var helperPath = Path.Combine(workDir, $"helper-{id}.exe");
+            try
+            {
+                File.Copy(self, helperPath, overwrite: false);
+            }
+            catch (Exception ex)
+            {
+                error = "无法准备更新助手副本：" + ex.Message;
+                TryDeleteFile(planPath);
+                Diag.Log("[update] 准备更新助手副本失败：" + ex);
+                return false;
+            }
+
             var psi = new ProcessStartInfo
             {
-                FileName = self,
+                FileName = helperPath,
                 UseShellExecute = false,
                 CreateNoWindow = true,
-                WorkingDirectory = AppContext.BaseDirectory
+                WorkingDirectory = workDir
             };
+            psi.EnvironmentVariables[HelperCopyEnvironmentVariable] = "1";
             psi.ArgumentList.Add(CommandLineSwitch);
             psi.ArgumentList.Add(planPath);
 
@@ -154,10 +175,11 @@ public static class UpdateApplyHelper
             {
                 error = "未能启动更新助手进程。";
                 TryDeleteFile(planPath);
+                TryDeleteFile(helperPath);
                 return false;
             }
 
-            Diag.Log($"[update] 已启动更新助手 PID={process.Id}，类型={(isPortable ? "portable" : "installer")}，计划={planPath}");
+            Diag.Log($"[update] 已启动更新助手 PID={process.Id}，副本={helperPath}，类型={(isPortable ? "portable" : "installer")}，计划={planPath}");
             return true;
         }
         catch (Exception ex)
@@ -166,6 +188,55 @@ public static class UpdateApplyHelper
             if (!string.IsNullOrEmpty(planPath)) TryDeleteFile(planPath);
             Diag.Log("[update] 启动更新助手失败：" + ex);
             return false;
+        }
+    }
+
+    /// <summary>
+    /// 清理以前更新遗留的助手副本（正在运行或被占用的会失败，忽略即可）。
+    /// 只碰临时更新目录里本程序生成的 helper-*.exe。
+    /// </summary>
+    private static void CleanupOldHelperCopies(string workDir)
+    {
+        try
+        {
+            foreach (var path in Directory.EnumerateFiles(workDir, "helper-*.exe"))
+                TryDeleteFile(path);
+        }
+        catch
+        {
+            // 清理失败不影响本次更新
+        }
+    }
+
+    /// <summary>由助手进程在退出前安排删除自己的临时副本，避免长期占用几十/上百 MB。</summary>
+    public static void ScheduleSelfCleanup()
+    {
+        try
+        {
+            var self = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(self) || !File.Exists(self)) return;
+
+            var workDir = UpdateService.NormalizeDirectory(WorkDirectory);
+            var selfDir = UpdateService.NormalizeDirectory(Path.GetDirectoryName(self) ?? "");
+            var selfName = Path.GetFileName(self);
+            if (!string.Equals(selfDir, workDir, StringComparison.OrdinalIgnoreCase) ||
+                !selfName.StartsWith("helper-", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            var psi = new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = $"/c ping 127.0.0.1 -n 3 >nul & del /f /q \"{self}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden,
+                WorkingDirectory = workDir
+            };
+            Process.Start(psi)?.Dispose();
+        }
+        catch
+        {
+            // 自删只是清理优化；失败不影响更新结果
         }
     }
 

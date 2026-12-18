@@ -12,7 +12,7 @@
 ; ===================================================================
 
 #define AppName        "DMaster"
-#define AppVersion     "1.50.1"
+#define AppVersion     "1.50.2"
 #define AppPublisher   "DMaster"
 #define AppExeName     "DMaster.exe"
 

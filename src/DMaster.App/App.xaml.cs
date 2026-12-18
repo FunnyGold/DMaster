@@ -23,6 +23,13 @@ public partial class App : Application
         var helperExitCode = UpdateApplyHelper.TryHandleCommandLine(e.Args);
         if (helperExitCode.HasValue)
         {
+            if (string.Equals(
+                    Environment.GetEnvironmentVariable(UpdateApplyHelper.HelperCopyEnvironmentVariable),
+                    "1",
+                    StringComparison.Ordinal))
+            {
+                UpdateApplyHelper.ScheduleSelfCleanup();
+            }
             Environment.Exit(helperExitCode.Value);
             return;
         }

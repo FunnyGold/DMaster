@@ -390,14 +390,14 @@ try {
     Select-NavItem $settings '关于'
     Start-Sleep -Milliseconds 500
     $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
-    Assert-True ((Get-TextBoxValue $settings 'AboutVersionText') -match '1\.50\.1') '关于页版本号含 1.50.1'
+    Assert-True ((Get-TextBoxValue $settings 'AboutVersionText') -match '1\.50\.2') '关于页版本号含 1.50.2'
     $buildLine = Get-TextBoxValue $settings 'AboutBuildLine'
     Assert-True ($buildLine -match '提交' -and $buildLine -match '\.NET' -and $buildLine -match 'Windows') '关于页显示提交/架构/.NET/Windows 构建信息'
     Assert-True ($buildLine -match '(便携版|安装版)') '关于页构建信息标出运行形态（安装版/便携版）'
     foreach ($id in @('UpdateVersionText','UpdateAutoBox','UpdateFeedBox','UpdateCheckBtn','DataDirBox','OpenDataDirBtn','LinkGitHubBtn','LinkReleasesBtn','LinkIssuesBtn','LinkReadmeBtn','DiagSummaryBox','OpenDiagLogBtn','CopyDiagBtn','CopyDiagStatus','NoticesToggleBtn','MitLicenseToggleBtn')) {
         Assert-True ($null -ne (Find-ByAutomationId $settings $id)) "关于页控件存在：$id"
     }
-    Assert-True ((Get-TextBoxValue $settings 'UpdateVersionText') -match '1\.50\.1') '软件更新区随版本信息一同位于关于页（1.50.1）'
+    Assert-True ((Get-TextBoxValue $settings 'UpdateVersionText') -match '1\.50\.2') '软件更新区随版本信息一同位于关于页（1.50.2）'
     $diagText = Get-TextBoxValue $settings 'DiagSummaryBox'
     Assert-True ($diagText -match 'Version:' -and $diagText -match 'Commit:' -and $diagText -match 'InformationalVersion:' -and $diagText -match 'InstalledOrPortable:' -and $diagText -match 'DataDir:' -and $diagText -match 'TaskTotal:' -and $diagText -match 'TaskRunning:' -and $diagText -match 'TaskQueued:' -and $diagText -match 'Theme:') '诊断摘要包含版本/形态/主题/路径/任务计数'
     Assert-True ($diagText -match 'Windows:' -and $diagText -match 'OSArchitecture:' -and $diagText -match 'ProcessArchitecture:' -and $diagText -match '\.NET Runtime:') '诊断摘要包含 Windows/.NET 与架构信息'
