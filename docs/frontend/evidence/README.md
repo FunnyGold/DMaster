@@ -16,5 +16,8 @@
 | `swiss-btadd-light.png` | 「BT 下载」精修模态窗 | 700×560 |
 | `swiss-notification-light.png` | 完成通知 · 墨色底/纸白字/完成状态竖条（透明层边缘被 PrintWindow 打印为黑） | 396×96 |
 | `swiss-promptdownload-light.png` | 精修后的浏览器下载确认窗（切换「用链接文字作文件名」为 ON 后） | 640×588 |
+| `swiss-about-light.png` | 设置页新「关于」页 · 浅色顶部（新图标 Hero、版本/构建信息） | 1080×720 |
+| `swiss-about-light-lower.png` | 设置页「关于」页 · 浅色下半部（数据诊断/许可证/致谢区） | 1080×720 |
+| `swiss-about-dark.png` | 设置页「关于」页 · 瑞士纸张夜间版 | 1080×720 |
 
 说明：当前模型不能直接看图，以上实拍以 UIA 控件树、Win32 PrintWindow、关键像素颜色与控制边界断言验证；最终视觉观感需用户在运行界面或这些截图/评审页中确认。完整过程与断言数见 [验证与变更记录](../2026-12-17-瑞士纸张-验证与变更记录.md)。

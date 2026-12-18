@@ -1,0 +1,479 @@
+{
+  "16": {
+    "size": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "opaque_bbox": [
+      0,
+      0,
+      16,
+      16
+    ],
+    "transparent_px": 0,
+    "opaque_px": 256,
+    "semi_px": 0,
+    "interior_transparent_holes_px": 0,
+    "nearest_palette_pct": {
+      "墨黑": 57.03,
+      "暖纸": 35.55,
+      "纸白": 2.73,
+      "IKB": 4.69
+    },
+    "exact_palette_pct": {
+      "墨黑": 18.36,
+      "暖纸": 0.0,
+      "纸白": 2.73,
+      "IKB": 0.0
+    },
+    "dark_px": 117,
+    "blue_px": 13,
+    "light_px": 84,
+    "dark_pct": 45.7,
+    "blue_pct": 5.08,
+    "light_pct": 32.81,
+    "unique_colors": 47
+  },
+  "20": {
+    "size": [
+      20,
+      20
+    ],
+    "mode": "RGBA",
+    "opaque_bbox": [
+      0,
+      0,
+      20,
+      20
+    ],
+    "transparent_px": 0,
+    "opaque_px": 400,
+    "semi_px": 0,
+    "interior_transparent_holes_px": 0,
+    "nearest_palette_pct": {
+      "墨黑": 51.0,
+      "暖纸": 41.75,
+      "纸白": 3.25,
+      "IKB": 4.0
+    },
+    "exact_palette_pct": {
+      "墨黑": 39.25,
+      "暖纸": 0.0,
+      "纸白": 3.25,
+      "IKB": 1.5
+    },
+    "dark_px": 187,
+    "blue_px": 13,
+    "light_px": 175,
+    "dark_pct": 46.75,
+    "blue_pct": 3.25,
+    "light_pct": 43.75,
+    "unique_colors": 53
+  },
+  "24": {
+    "size": [
+      24,
+      24
+    ],
+    "mode": "RGBA",
+    "opaque_bbox": [
+      0,
+      0,
+      24,
+      24
+    ],
+    "transparent_px": 0,
+    "opaque_px": 576,
+    "semi_px": 0,
+    "interior_transparent_holes_px": 0,
+    "nearest_palette_pct": {
+      "墨黑": 44.62,
+      "暖纸": 46.7,
+      "纸白": 3.99,
+      "IKB": 4.69
+    },
+    "exact_palette_pct": {
+      "墨黑": 37.85,
+      "暖纸": 0.0,
+      "纸白": 2.95,
+      "IKB": 1.91
+    },
+    "dark_px": 250,
+    "blue_px": 24,
+    "light_px": 248,
+    "dark_pct": 43.4,
+    "blue_pct": 4.17,
+    "light_pct": 43.06,
+    "unique_colors": 69
+  },
+  "32": {
+    "size": [
+      32,
+      32
+    ],
+    "mode": "RGBA",
+    "opaque_bbox": [
+      0,
+      0,
+      32,
+      32
+    ],
+    "transparent_px": 0,
+    "opaque_px": 1024,
+    "semi_px": 0,
+    "interior_transparent_holes_px": 0,
+    "nearest_palette_pct": {
+      "墨黑": 53.61,
+      "暖纸": 38.67,
+      "纸白": 3.81,
+      "IKB": 3.91
+    },
+    "exact_palette_pct": {
+      "墨黑": 37.99,
+      "暖纸": 0.0,
+      "纸白": 3.71,
+      "IKB": 2.15
+    },
+    "dark_px": 421,
+    "blue_px": 41,
+    "light_px": 418,
+    "dark_pct": 41.11,
+    "blue_pct": 4.0,
+    "light_pct": 40.82,
+    "unique_colors": 75
+  },
+  "40": {
+    "size": [
+      40,
+      40
+    ],
+    "mode": "RGBA",
+    "opaque_bbox": [
+      0,
+      0,
+      40,
+      40
+    ],
+    "transparent_px": 0,
+    "opaque_px": 1600,
+    "semi_px": 0,
+    "interior_transparent_holes_px": 0,
+    "nearest_palette_pct": {
+      "墨黑": 49.88,
+      "暖纸": 41.0,
+      "纸白": 4.62,
+      "IKB": 4.5
+    },
+    "exact_palette_pct": {
+      "墨黑": 45.56,
+      "暖纸": 4.75,
+      "纸白": 4.62,
+      "IKB": 2.12
+    },
+    "dark_px": 777,
+    "blue_px": 83,
+    "light_px": 700,
+    "dark_pct": 48.56,
+    "blue_pct": 5.19,
+    "light_pct": 43.75,
+    "unique_colors": 95
+  },
+  "48": {
+    "size": [
+      48,
+      48
+    ],
+    "mode": "RGBA",
+    "opaque_bbox": [
+      0,
+      0,
+      48,
+      48
+    ],
+    "transparent_px": 0,
+    "opaque_px": 2304,
+    "semi_px": 0,
+    "interior_transparent_holes_px": 0,
+    "nearest_palette_pct": {
+      "墨黑": 47.66,
+      "暖纸": 43.19,
+      "纸白": 4.38,
+      "IKB": 4.77
+    },
+    "exact_palette_pct": {
+      "墨黑": 41.58,
+      "暖纸": 3.3,
+      "纸白": 4.3,
+      "IKB": 3.08
+    },
+    "dark_px": 1075,
+    "blue_px": 102,
+    "light_px": 914,
+    "dark_pct": 46.66,
+    "blue_pct": 4.43,
+    "light_pct": 39.67,
+    "unique_colors": 104
+  },
+  "64": {
+    "size": [
+      64,
+      64
+    ],
+    "mode": "RGBA",
+    "opaque_bbox": [
+      0,
+      0,
+      64,
+      64
+    ],
+    "transparent_px": 0,
+    "opaque_px": 4096,
+    "semi_px": 0,
+    "interior_transparent_holes_px": 0,
+    "nearest_palette_pct": {
+      "墨黑": 48.17,
+      "暖纸": 41.48,
+      "纸白": 4.86,
+      "IKB": 5.49
+    },
+    "exact_palette_pct": {
+      "墨黑": 46.04,
+      "暖纸": 7.71,
+      "纸白": 4.69,
+      "IKB": 2.98
+    },
+    "dark_px": 1938,
+    "blue_px": 188,
+    "light_px": 1834,
+    "dark_pct": 47.31,
+    "blue_pct": 4.59,
+    "light_pct": 44.78,
+    "unique_colors": 134
+  },
+  "96": {
+    "size": [
+      96,
+      96
+    ],
+    "mode": "RGBA",
+    "opaque_bbox": [
+      0,
+      0,
+      96,
+      96
+    ],
+    "transparent_px": 0,
+    "opaque_px": 9216,
+    "semi_px": 0,
+    "interior_transparent_holes_px": 0,
+    "nearest_palette_pct": {
+      "墨黑": 51.19,
+      "暖纸": 39.56,
+      "纸白": 5.07,
+      "IKB": 4.18
+    },
+    "exact_palette_pct": {
+      "墨黑": 44.63,
+      "暖纸": 14.78,
+      "纸白": 5.0,
+      "IKB": 3.68
+    },
+    "dark_px": 4647,
+    "blue_px": 381,
+    "light_px": 4030,
+    "dark_pct": 50.42,
+    "blue_pct": 4.13,
+    "light_pct": 43.73,
+    "unique_colors": 183
+  },
+  "128": {
+    "size": [
+      128,
+      128
+    ],
+    "mode": "RGBA",
+    "opaque_bbox": [
+      0,
+      0,
+      128,
+      128
+    ],
+    "transparent_px": 0,
+    "opaque_px": 16384,
+    "semi_px": 0,
+    "interior_transparent_holes_px": 0,
+    "nearest_palette_pct": {
+      "墨黑": 49.04,
+      "暖纸": 38.43,
+      "纸白": 5.4,
+      "IKB": 7.14
+    },
+    "exact_palette_pct": {
+      "墨黑": 47.64,
+      "暖纸": 19.21,
+      "纸白": 5.35,
+      "IKB": 3.53
+    },
+    "dark_px": 7972,
+    "blue_px": 708,
+    "light_px": 7083,
+    "dark_pct": 48.66,
+    "blue_pct": 4.32,
+    "light_pct": 43.23,
+    "unique_colors": 237
+  },
+  "256": {
+    "size": [
+      256,
+      256
+    ],
+    "mode": "RGBA",
+    "opaque_bbox": [
+      0,
+      0,
+      256,
+      256
+    ],
+    "transparent_px": 0,
+    "opaque_px": 65536,
+    "semi_px": 0,
+    "interior_transparent_holes_px": 0,
+    "nearest_palette_pct": {
+      "墨黑": 50.42,
+      "暖纸": 39.37,
+      "纸白": 5.72,
+      "IKB": 4.49
+    },
+    "exact_palette_pct": {
+      "墨黑": 49.93,
+      "暖纸": 28.97,
+      "纸白": 5.69,
+      "IKB": 4.07
+    },
+    "dark_px": 32938,
+    "blue_px": 2833,
+    "light_px": 29470,
+    "dark_pct": 50.26,
+    "blue_pct": 4.32,
+    "light_pct": 44.97,
+    "unique_colors": 327
+  },
+  "512": {
+    "size": [
+      512,
+      512
+    ],
+    "mode": "RGBA",
+    "opaque_bbox": [
+      0,
+      0,
+      512,
+      512
+    ],
+    "transparent_px": 0,
+    "opaque_px": 262144,
+    "semi_px": 0,
+    "interior_transparent_holes_px": 0,
+    "nearest_palette_pct": {
+      "墨黑": 50.51,
+      "暖纸": 39.39,
+      "纸白": 5.78,
+      "IKB": 4.32
+    },
+    "exact_palette_pct": {
+      "墨黑": 50.27,
+      "暖纸": 34.01,
+      "纸白": 5.76,
+      "IKB": 4.19
+    },
+    "dark_px": 132197,
+    "blue_px": 11294,
+    "light_px": 118245,
+    "dark_pct": 50.43,
+    "blue_pct": 4.31,
+    "light_pct": 45.11,
+    "unique_colors": 247
+  },
+  "ico": [
+    {
+      "size": 16,
+      "bytes": 1128,
+      "bpp": 32,
+      "encoding": "DIB",
+      "offset": 166
+    },
+    {
+      "size": 20,
+      "bytes": 1720,
+      "bpp": 32,
+      "encoding": "DIB",
+      "offset": 1294
+    },
+    {
+      "size": 24,
+      "bytes": 2440,
+      "bpp": 32,
+      "encoding": "DIB",
+      "offset": 3014
+    },
+    {
+      "size": 32,
+      "bytes": 4264,
+      "bpp": 32,
+      "encoding": "DIB",
+      "offset": 5454
+    },
+    {
+      "size": 40,
+      "bytes": 6760,
+      "bpp": 32,
+      "encoding": "DIB",
+      "offset": 9718
+    },
+    {
+      "size": 48,
+      "bytes": 9640,
+      "bpp": 32,
+      "encoding": "DIB",
+      "offset": 16478
+    },
+    {
+      "size": 64,
+      "bytes": 16936,
+      "bpp": 32,
+      "encoding": "DIB",
+      "offset": 26118
+    },
+    {
+      "size": 96,
+      "bytes": 38056,
+      "bpp": 32,
+      "encoding": "DIB",
+      "offset": 43054
+    },
+    {
+      "size": 128,
+      "bytes": 67624,
+      "bpp": 32,
+      "encoding": "DIB",
+      "offset": 81110
+    },
+    {
+      "size": 256,
+      "bytes": 5458,
+      "bpp": 32,
+      "encoding": "PNG",
+      "offset": 148734
+    }
+  ],
+  "files": {
+    "src/DMaster.App/Assets/DMaster.ico": 154192,
+    "src/DMaster.App/Assets/DMaster-about.png": 10026,
+    "docs/branding/icon-master.png": 42257,
+    "browser-extension/icon16.png": 438,
+    "browser-extension/icon32.png": 785,
+    "browser-extension/icon48.png": 1179,
+    "browser-extension/icon128.png": 2936
+  }
+}

@@ -59,10 +59,9 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Border Width="36" Height="36" Background="{DynamicResource Swiss.Accent}" CornerRadius="0">
-                            <Path Data="M18,8 L18,24 M12,18 L18,24 L24,18" Stroke="{DynamicResource Swiss.OnAccent}"
-                                  StrokeThickness="2.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-                        </Border>
+                        <Image Source="/Assets/DMaster-about.png" Width="36" Height="36"
+                               RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"
+                               AutomationProperties.Name="DMaster 图标"/>
                         <StackPanel Grid.Column="1" Margin="12,1,0,0" VerticalAlignment="Center">
                             <TextBlock Text="DMaster" FontFamily="Bahnschrift, Segoe UI, Microsoft YaHei UI" FontSize="22" FontWeight="Bold"
                                        Foreground="{DynamicResource Swiss.RailText}"/>
@@ -87,6 +86,7 @@
                     <ListBoxItem Content="BitTorrent" Tag="bt"/>
                     <ListBoxItem Content="定时下载" Tag="schedule"/>
                     <ListBoxItem Content="快捷键" Tag="hotkeys"/>
+                    <ListBoxItem Content="关于" Tag="about"/>
                 </ListBox>
             </Grid>
         </Border>
@@ -362,51 +362,6 @@
                                TextWrapping="Wrap"
                                Text="把软件挂在后台：配合「定时下载」用，晚上到点自己开始下，早上起来就下完了。"/>
 
-                    <TextBlock Text="数据目录（设置和任务列表存在这里）" FontSize="12"
-                               Foreground="{DynamicResource TextSub}" Margin="0,20,0,6"/>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Name="DataDirBox" Height="30" FontSize="12" Padding="8,5"
-                                 IsReadOnly="True" VerticalContentAlignment="Center"
-                                 BorderBrush="{DynamicResource LineColor}" BorderThickness="1"
-                                 Background="{DynamicResource SoftBg}" Foreground="{DynamicResource TextSub}"/>
-                        <Button Grid.Column="1" Content="打开" Style="{StaticResource ToolButton}"
-                                Background="{DynamicResource SoftBg}" Height="30" Margin="8,0,0,0"
-                                Padding="14,4" Click="OpenDataDir_Click"/>
-                    </Grid>
-                    <TextBlock FontSize="11" Foreground="{DynamicResource TextSub}" Margin="0,6,0,0"
-                               TextWrapping="Wrap"
-                               Text="默认放软件同目录的 data 里（拷走整个文件夹就能搬家）；那里不可写时会退回 %LOCALAPPDATA%\DMaster。"/>
-
-                    <TextBlock Text="软件更新" FontSize="14" FontWeight="SemiBold" Margin="0,24,0,6"/>
-                    <TextBlock x:Name="UpdateVersionText" FontSize="12" Foreground="{DynamicResource TextSub}" Margin="0,0,0,10"/>
-                    <CheckBox x:Name="UpdateAutoBox" FontSize="13" Margin="0,0,0,10">
-                        <TextBlock Text="启动时自动检查更新（每天最多一次）" TextWrapping="Wrap"/>
-                    </CheckBox>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Name="UpdateFeedBox" Height="30" FontSize="12" Padding="8,5"
-                                 VerticalContentAlignment="Center"
-                                 BorderBrush="{DynamicResource LineColor}" BorderThickness="1"
-                                 ToolTip="更新清单地址（JSON）"/>
-                        <Button x:Name="UpdateCheckBtn" Grid.Column="1" Content="检查更新" Height="30"
-                                Style="{StaticResource ToolButton}" Background="{DynamicResource SoftBg}"
-                                Padding="14,0" Margin="8,0,0,0" Click="UpdateCheck_Click"/>
-                    </Grid>
-                    <TextBlock x:Name="UpdateStatusText" FontSize="11" Foreground="{DynamicResource TextSub}"
-                               Margin="0,6,0,0" TextWrapping="Wrap"/>
-                    <Button x:Name="UpdateNowBtn" Content="立即更新" Height="28" FontSize="12"
-                            Style="{StaticResource PrimaryButton}" Padding="16,0" Margin="0,8,0,0"
-                            HorizontalAlignment="Left" Visibility="Collapsed"
-                            Click="UpdateNow_Click"/>
-                    <TextBlock FontSize="11" Foreground="{DynamicResource TextSub}" Margin="0,6,0,0" TextWrapping="Wrap"
-                               Text="清单由发布脚本生成：version、安装包 url、sha256、notes。默认从 GitHub Release 的 dmaster-update.json 读取。"/>
                 </StackPanel>
             </ScrollViewer>
 
@@ -894,6 +849,301 @@
                     <TextBlock FontSize="11" Foreground="{DynamicResource Swiss.TextMuted}" Margin="0,14,0,0"
                                TextWrapping="Wrap"
                                Text="规则：至少包含一个修饰键（Ctrl / Alt / Shift）和一个主键（A-Z、0-9、F1-F24，以及 Space、Insert、Home、End、PageUp、PageDown、方向键）；不支持 Win 键，也不能只按修饰键。三个动作不能使用相同组合；留空表示禁用该动作。点击「保存」后立即生效。"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ===== 关于 ===== -->
+            <ScrollViewer x:Name="PageAbout" Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,10,18" MaxWidth="720" HorizontalAlignment="Left">
+
+                    <!-- 顶部：编辑式刊头 -->
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="18" Height="3" Background="{DynamicResource Swiss.Accent}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <TextBlock Text="COLOPHON / 10" FontFamily="Cascadia Mono, Consolas" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource Swiss.TextMuted}"/>
+                    </StackPanel>
+                    <TextBlock Text="关于 DMaster" FontSize="30" FontWeight="Bold"
+                               Foreground="{DynamicResource Swiss.Ink}" Margin="0,5,0,3"/>
+                    <TextBlock Text="Windows 下载管理器 · HTTP / HLS / DASH / BitTorrent / ED2K"
+                               FontSize="12" Foreground="{DynamicResource Swiss.TextMuted}" TextWrapping="Wrap"/>
+
+                    <!-- Hero：图标 + 版本号 + 发现/构建信息一行 -->
+                    <Border Background="{DynamicResource Swiss.Surface}" BorderBrush="{DynamicResource Swiss.Frame}"
+                            BorderThickness="1.5" Margin="0,14,0,0" Padding="18,16">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Image Grid.Column="0" Source="/Assets/DMaster-about.png" Width="96" Height="96"
+                                   RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"
+                                   AutomationProperties.Name="DMaster 图标"/>
+                            <StackPanel Grid.Column="1" Margin="18,0,16,0" VerticalAlignment="Center">
+                                <TextBlock Text="DMaster" FontFamily="Bahnschrift, Segoe UI, Microsoft YaHei UI"
+                                           FontSize="26" FontWeight="Bold" Foreground="{DynamicResource Swiss.Ink}"/>
+                                <TextBlock Text="把链接，变成你的文件。" FontSize="12"
+                                           Foreground="{DynamicResource Swiss.TextMuted}" Margin="0,1,0,0"/>
+                                <TextBlock x:Name="AboutBuildLine" FontFamily="Cascadia Mono, Consolas" FontSize="10.5"
+                                           Foreground="{DynamicResource Swiss.TextMuted}" TextWrapping="Wrap"
+                                           LineHeight="16" Margin="0,8,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" MinWidth="148">
+                                <TextBlock Text="CURRENT RELEASE" FontFamily="Cascadia Mono, Consolas" FontSize="9"
+                                           FontWeight="SemiBold" Foreground="{DynamicResource Swiss.Accent}" HorizontalAlignment="Right"/>
+                                <TextBlock x:Name="AboutVersionText" FontFamily="Bahnschrift, Segoe UI, Microsoft YaHei UI"
+                                           FontSize="40" FontWeight="Bold" Foreground="{DynamicResource Swiss.Ink}"
+                                           HorizontalAlignment="Right" Margin="0,-3,0,0"/>
+                                <Border Height="3" Background="{DynamicResource Swiss.Accent}" Margin="0,4,0,0"/>
+                                <TextBlock Text="STABLE CHANNEL" FontFamily="Cascadia Mono, Consolas" FontSize="9"
+                                           Foreground="{DynamicResource Swiss.TextMuted}" HorizontalAlignment="Right" Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 01 关于 / 隐私 -->
+                    <Border BorderBrush="{DynamicResource Swiss.Hairline}" BorderThickness="0,1.5,0,0"
+                            Margin="0,20,0,0" Padding="0,14,0,2">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="44"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="01" FontFamily="Cascadia Mono, Consolas" FontSize="11"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource Swiss.Accent}"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="关于与隐私" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Swiss.Ink}"/>
+                                <TextBlock FontSize="12.5" LineHeight="20" Foreground="{DynamicResource Swiss.TextMuted}"
+                                           TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="本地优先：不需要账号，没有遥测。任务、设置与日志都留在这台电脑上；浏览器扩展只与本机 127.0.0.1 通信。"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 02 软件更新（从「启动与后台」整区迁移，控件名/事件保持不变） -->
+                    <Border BorderBrush="{DynamicResource Swiss.Hairline}" BorderThickness="0,1.5,0,0"
+                            Margin="0,20,0,0" Padding="0,14,0,2">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="44"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="02" FontFamily="Cascadia Mono, Consolas" FontSize="11"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource Swiss.Accent}"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="软件更新" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Swiss.Ink}"/>
+                                <TextBlock x:Name="UpdateVersionText" FontSize="12" Foreground="{DynamicResource Swiss.TextMuted}"
+                                           Margin="0,4,0,10"/>
+                                <CheckBox x:Name="UpdateAutoBox" FontSize="13" Margin="0,0,0,10"
+                                          Foreground="{DynamicResource Swiss.Ink}">
+                                    <TextBlock Text="启动时自动检查更新（每天最多一次）" TextWrapping="Wrap"/>
+                                </CheckBox>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="UpdateFeedBox" Height="34" FontSize="12" Padding="8,5"
+                                             VerticalContentAlignment="Center"
+                                             Background="{DynamicResource Swiss.Surface}" Foreground="{DynamicResource Swiss.Ink}"
+                                             CaretBrush="{DynamicResource Swiss.Ink}"
+                                             BorderBrush="{DynamicResource Swiss.Frame}" BorderThickness="1.5"
+                                             FocusVisualStyle="{StaticResource Swiss.FocusVisual}"
+                                             ToolTip="更新清单地址（JSON）"/>
+                                    <Button x:Name="UpdateCheckBtn" Grid.Column="1" Content="检查更新" Height="34"
+                                            Style="{StaticResource Swiss.SecondaryButton}" MinWidth="0"
+                                            Padding="14,0" FontSize="12" Margin="8,0,0,0" Click="UpdateCheck_Click"/>
+                                </Grid>
+                                <TextBlock x:Name="UpdateStatusText" FontSize="11" Foreground="{DynamicResource Swiss.TextMuted}"
+                                           Margin="0,6,0,0" TextWrapping="Wrap"/>
+                                <Button x:Name="UpdateNowBtn" Content="立即更新" Height="32" FontSize="12"
+                                        Style="{StaticResource Swiss.PrimaryButton}" Padding="16,0" Margin="0,8,0,0"
+                                        HorizontalAlignment="Left" Visibility="Collapsed"
+                                        Click="UpdateNow_Click"/>
+                                <TextBlock FontSize="11" Foreground="{DynamicResource Swiss.TextMuted}" Margin="0,6,0,0"
+                                           TextWrapping="Wrap" LineHeight="17"
+                                           Text="清单由发布脚本生成：version、安装包 url、sha256、size、notes，以及便携版更新用的 portableUrl、portableSha256、portableSize。默认从 GitHub Release 的 dmaster-update.json 读取。"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 03 链接 -->
+                    <Border BorderBrush="{DynamicResource Swiss.Hairline}" BorderThickness="0,1.5,0,0"
+                            Margin="0,20,0,0" Padding="0,14,0,2">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="44"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="03" FontFamily="Cascadia Mono, Consolas" FontSize="11"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource Swiss.Accent}"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="开源与反馈" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Swiss.Ink}"/>
+                                <TextBlock FontSize="12.5" LineHeight="20" Foreground="{DynamicResource Swiss.TextMuted}"
+                                           TextWrapping="Wrap" Margin="0,4,0,10"
+                                           Text="DMaster 以 MIT 许可开源。源码、版本发布、问题反馈与使用说明都放在 GitHub；以下按钮会用系统默认浏览器打开仓库的固定地址。"/>
+                                <WrapPanel Orientation="Horizontal">
+                                    <Button x:Name="LinkGitHubBtn" Content="GitHub 仓库" Style="{StaticResource Swiss.SecondaryButton}"
+                                            Height="34" MinWidth="0" Padding="14,0" FontSize="12" Margin="0,0,8,8"
+                                            Click="OpenLink_Click" AutomationProperties.Name="打开 GitHub 仓库"
+                                            ToolTip="https://github.com/FunnyGold/DMaster"/>
+                                    <Button x:Name="LinkReleasesBtn" Content="Releases" Style="{StaticResource Swiss.SecondaryButton}"
+                                            Height="34" MinWidth="0" Padding="14,0" FontSize="12" Margin="0,0,8,8"
+                                            Click="OpenLink_Click" AutomationProperties.Name="打开发布版本"
+                                            ToolTip="https://github.com/FunnyGold/DMaster/releases"/>
+                                    <Button x:Name="LinkIssuesBtn" Content="问题反馈" Style="{StaticResource Swiss.SecondaryButton}"
+                                            Height="34" MinWidth="0" Padding="14,0" FontSize="12" Margin="0,0,8,8"
+                                            Click="OpenLink_Click" AutomationProperties.Name="打开问题反馈"
+                                            ToolTip="https://github.com/FunnyGold/DMaster/issues"/>
+                                    <Button x:Name="LinkReadmeBtn" Content="使用说明" Style="{StaticResource Swiss.SecondaryButton}"
+                                            Height="34" MinWidth="0" Padding="14,0" FontSize="12" Margin="0,0,8,8"
+                                            Click="OpenLink_Click" AutomationProperties.Name="打开使用说明"
+                                            ToolTip="https://github.com/FunnyGold/DMaster#readme"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 04 数据与诊断（数据目录显示框从「启动与后台」迁移） -->
+                    <Border BorderBrush="{DynamicResource Swiss.Hairline}" BorderThickness="0,1.5,0,0"
+                            Margin="0,20,0,0" Padding="0,14,0,2">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="44"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="04" FontFamily="Cascadia Mono, Consolas" FontSize="11"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource Swiss.Accent}"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="数据与诊断" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Swiss.Ink}"/>
+
+                                <TextBlock Text="数据目录（设置和任务列表存在这里）" FontSize="12"
+                                           Foreground="{DynamicResource Swiss.TextMuted}" Margin="0,8,0,6"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="DataDirBox" Height="32" FontSize="12" Padding="8,5"
+                                             IsReadOnly="True" IsReadOnlyCaretVisible="False" VerticalContentAlignment="Center"
+                                             Background="{DynamicResource Swiss.Surface}" Foreground="{DynamicResource Swiss.TextMuted}"
+                                             BorderBrush="{DynamicResource Swiss.Frame}" BorderThickness="1"
+                                             AutomationProperties.Name="数据目录"/>
+                                    <Button x:Name="OpenDataDirBtn" Grid.Column="1" Content="打开" Height="32"
+                                            Style="{StaticResource Swiss.SecondaryButton}" MinWidth="0" Padding="14,0"
+                                            FontSize="12" Margin="8,0,0,0" Click="OpenDataDir_Click"
+                                            AutomationProperties.Name="打开数据目录"/>
+                                </Grid>
+                                <TextBlock FontSize="11" LineHeight="17" Foreground="{DynamicResource Swiss.TextMuted}"
+                                           Margin="0,6,0,0" TextWrapping="Wrap"
+                                           Text="默认放软件同目录的 data 里（拷走整个文件夹就能搬家）；那里不可写时会退回 %LOCALAPPDATA%\DMaster。"/>
+
+                                <Border Height="1" Background="{DynamicResource Swiss.Hairline}" Margin="0,12,0,10"/>
+
+                                <TextBlock Text="诊断摘要" FontSize="12" Foreground="{DynamicResource Swiss.TextMuted}" Margin="0,0,0,6"/>
+                                <TextBox x:Name="DiagSummaryBox" IsReadOnly="True" IsReadOnlyCaretVisible="False"
+                                         FontFamily="Cascadia Mono, Consolas" FontSize="11" TextWrapping="Wrap"
+                                         AcceptsReturn="True" MinHeight="96" MaxHeight="150"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                         Background="{DynamicResource Swiss.Surface}" Foreground="{DynamicResource Swiss.Ink}"
+                                         BorderBrush="{DynamicResource Swiss.Hairline}" BorderThickness="1"
+                                         Padding="10,8" FocusVisualStyle="{StaticResource Swiss.FocusVisual}"
+                                         AutomationProperties.Name="诊断摘要（只读）"/>
+                                <WrapPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button x:Name="OpenDiagLogBtn" Content="打开诊断日志"
+                                            Style="{StaticResource Swiss.SecondaryButton}" Height="34" MinWidth="0"
+                                            Padding="14,0" FontSize="12" Margin="0,0,8,6" Click="OpenDiagLog_Click"
+                                            AutomationProperties.Name="打开诊断日志"/>
+                                    <Button x:Name="CopyDiagBtn" Content="复制诊断信息"
+                                            Style="{StaticResource Swiss.GhostButton}" Height="34" MinWidth="0"
+                                            Padding="10,0" FontSize="12" Margin="0,0,4,6" Click="CopyDiag_Click"
+                                            AutomationProperties.Name="复制诊断信息"/>
+                                    <TextBlock x:Name="CopyDiagStatus" Text="尚未复制" FontSize="11.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Swiss.Accent}" VerticalAlignment="Center"
+                                               Margin="2,0,0,6"/>
+                                </WrapPanel>
+                                <TextBlock FontSize="11" LineHeight="17" Foreground="{DynamicResource Swiss.TextMuted}"
+                                           Margin="0,0,0,0" TextWrapping="Wrap"
+                                           Text="诊断只含版本、运行环境、程序路径与任务计数，不会包含 Cookie、密码、下载地址或任务名。"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 05 许可证与致谢 -->
+                    <Border BorderBrush="{DynamicResource Swiss.Hairline}" BorderThickness="0,1.5,0,0"
+                            Margin="0,20,0,0" Padding="0,14,0,2">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="44"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="05" FontFamily="Cascadia Mono, Consolas" FontSize="11"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource Swiss.Accent}"/>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="许可证与致谢" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Swiss.Ink}"/>
+                                <TextBlock FontSize="12.5" LineHeight="20" Foreground="{DynamicResource Swiss.TextMuted}"
+                                           TextWrapping="Wrap" Margin="0,4,0,0"
+                                           Text="DMaster 本体以 MIT License 发布，© 2026 FunnyGold。感谢所有开源作者：MonoTorrent 与 ReusableTasks（MIT）、Microsoft.Web.WebView2（内嵌浏览器）、Inno Setup（仅构建期安装包），以及可选内置的 eMule 0.50a（GPL v2，需自行放置，仓库与公开安装包均不自带）。"/>
+
+                                <Border Background="{DynamicResource Swiss.SurfaceTint}" BorderBrush="{DynamicResource Swiss.Hairline}"
+                                        BorderThickness="1" Padding="12,10" Margin="0,10,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="DMaster · MIT License · © 2026 FunnyGold" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource Swiss.Ink}" TextWrapping="Wrap"/>
+                                        <TextBlock FontFamily="Cascadia Mono, Consolas" FontSize="10.5"
+                                                   Foreground="{DynamicResource Swiss.TextMuted}" Margin="0,3,0,0" TextWrapping="Wrap"
+                                                   Text="Copyright (c) 2026 FunnyGold"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <WrapPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button x:Name="NoticesToggleBtn" Content="查看完整第三方致谢"
+                                            Style="{StaticResource Swiss.SecondaryButton}" Height="34" MinWidth="0"
+                                            Padding="14,0" FontSize="12" Margin="0,0,8,8" Click="NoticesToggle_Click"/>
+                                    <Button x:Name="MitLicenseToggleBtn" Content="查看 MIT 许可证"
+                                            Style="{StaticResource Swiss.SecondaryButton}" Height="34" MinWidth="0"
+                                            Padding="14,0" FontSize="12" Margin="0,0,8,8" Click="MitLicenseToggle_Click"/>
+                                </WrapPanel>
+
+                                <!-- 完整第三方致谢：默认收起；内嵌文本，不加载网页 -->
+                                <Border x:Name="NoticesPanel" Visibility="Collapsed" Margin="0,2,0,0"
+                                        Background="{DynamicResource Swiss.Surface}" BorderBrush="{DynamicResource Swiss.Frame}"
+                                        BorderThickness="1" Padding="14,12">
+                                    <StackPanel>
+                                        <TextBlock Text="THIRD-PARTY NOTICES" FontFamily="Cascadia Mono, Consolas" FontSize="10"
+                                                   FontWeight="SemiBold" Foreground="{DynamicResource Swiss.Accent}" Margin="0,0,0,8"/>
+                                        <TextBlock x:Name="NoticesContent" FontFamily="Cascadia Mono, Consolas" FontSize="10.5"
+                                                   Foreground="{DynamicResource Swiss.Ink}" TextWrapping="Wrap" LineHeight="17"
+                                                   Text="MonoTorrent 3.0.2 · BitTorrent 引擎 · MIT&#x0a;https://github.com/alanmcgovern/monotorrent · NuGet：MonoTorrent&#x0a;&#x0a;ReusableTasks 4.0.0 · MonoTorrent 依赖 · MIT&#x0a;https://github.com/alanmcgovern/ReusableTasks · NuGet：ReusableTasks&#x0a;&#x0a;Microsoft.Web.WebView2 1.0.4314.35 · 内嵌浏览器（浏览器接管 / 嗅探）· Microsoft 软件许可（可再分发运行时）&#x0a;https://learn.microsoft.com/microsoft-edge/webview2/ · NuGet：Microsoft.Web.WebView2&#x0a;&#x0a;Inno Setup 6/7 · 安装包制作（仅构建期工具链，不随程序运行）· Inno Setup License&#x0a;https://jrsoftware.org/isinfo.php&#x0a;&#x0a;eMule 0.50a · 可选的内置 ED2K 客户端 · GPL v2 · 需自行下载，仓库与公开安装包均不自带&#x0a;https://www.emule-project.com/&#x0a;eMule 与 DMaster 的 MIT 代码是相互独立的程序；若重新分发包含 eMule 的安装包，请自行遵守 GPL v2。&#x0a;&#x0a;图标：DMaster 图标为原创资源；界面使用系统字体，未打包第三方字体文件。"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- 完整 MIT 许可证：默认收起；内嵌文本，不加载网页 -->
+                                <Border x:Name="MitLicensePanel" Visibility="Collapsed" Margin="0,2,0,0"
+                                        Background="{DynamicResource Swiss.Surface}" BorderBrush="{DynamicResource Swiss.Frame}"
+                                        BorderThickness="1" Padding="14,12">
+                                    <StackPanel>
+                                        <TextBlock Text="MIT LICENSE" FontFamily="Cascadia Mono, Consolas" FontSize="10"
+                                                   FontWeight="SemiBold" Foreground="{DynamicResource Swiss.Accent}" Margin="0,0,0,8"/>
+                                        <TextBlock x:Name="MitLicenseContent" FontFamily="Cascadia Mono, Consolas" FontSize="10.5"
+                                                   Foreground="{DynamicResource Swiss.Ink}" TextWrapping="Wrap" LineHeight="17"
+                                                   Text="MIT License&#x0a;&#x0a;Copyright (c) 2026 FunnyGold&#x0a;&#x0a;Permission is hereby granted, free of charge, to any person obtaining a copy&#x0a;of this software and associated documentation files (the &quot;Software&quot;), to deal&#x0a;in the Software without restriction, including without limitation the rights&#x0a;to use, copy, modify, merge, publish, distribute, sublicense, and/or sell&#x0a;copies of the Software, and to permit persons to whom the Software is&#x0a;furnished to do so, subject to the following conditions:&#x0a;&#x0a;The above copyright notice and this permission notice shall be included in all&#x0a;copies or substantial portions of the Software.&#x0a;&#x0a;THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR&#x0a;IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,&#x0a;FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE&#x0a;AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER&#x0a;LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,&#x0a;OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE&#x0a;SOFTWARE."/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 刊尾 -->
+                    <Border BorderBrush="{DynamicResource Swiss.Hairline}" BorderThickness="0,1,0,0" Margin="0,20,0,0" Padding="0,10,0,0">
+                        <Grid>
+                            <TextBlock Text="DMaster / COLOPHON" FontFamily="Cascadia Mono, Consolas" FontSize="9"
+                                       Foreground="{DynamicResource Swiss.TextMuted}"/>
+                            <TextBlock Text="SET IN SYSTEM FONTS · 2026" FontFamily="Cascadia Mono, Consolas" FontSize="9"
+                                       Foreground="{DynamicResource Swiss.TextMuted}" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

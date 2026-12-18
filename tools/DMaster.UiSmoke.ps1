@@ -5,7 +5,7 @@ DMaster 本地 UI 冒烟（不联网、不改真实安装/下载）：
 做四件事：
   1. 在 tools\DMaster.SmokeTest\bin\Release\net10.0\uismoke 下建隔离副本和假任务；
   2. UIA 校验主窗关键控件/四行任务/有选中项后按钮启用，三个宽度无越界控件；
-  3. 打开设置页，验证 9 组导航（含快捷键页默认值）+ 切深色（保存持久化）+ 再切回浅色；
+  3. 打开设置页，验证 10 组导航（含快捷键页默认值与关于页）+ 切深色（保存持久化）+ 再切回浅色；
   4. 检查 diag.log 无未处理异常，停掉并清理自己的隔离副本。
 #>
 param(
@@ -120,6 +120,20 @@ function Invoke-Element($el) {
     if ($null -eq $el) { throw 'element not found for Invoke' }
     $pat = $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
     $pat.Invoke()
+}
+
+function Scroll-PageToBottom($root, [string]$id) {
+    # 设置页内容在 ScrollViewer 里，下面的诊断/许可证控件需要先滚到底才在可视区域内。
+    $el = Find-ByAutomationId $root $id
+    if ($null -eq $el) { return $false }
+    try {
+        $sp = $el.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+        if (-not $sp.Current.VerticallyScrollable) { return $false }
+        $sp.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 100)
+        return $true
+    } catch {
+        return $false
+    }
 }
 
 function Assert-ControlsInsideWindow($root, [string]$label, [switch]$HorizontalOnly) {
@@ -353,15 +367,15 @@ try {
     }
     $nav = @()
     foreach ($e in (Get-All $settings)) { try { if ($e.Current.ControlType.ProgrammaticName -eq 'ControlType.ListItem') { $nav += $e.Current.Name } } catch {} }
-    Assert-True ($nav.Count -ge 9) "设置页至少 9 个导航项（实际 $($nav.Count)）"
-    foreach ($navName in @('下载','外观与通知','启动与后台','浏览器集成','网络代理','文件处理','BitTorrent','定时下载','快捷键')) {
+    Assert-True ($nav.Count -ge 10) "设置页至少 10 个导航项（实际 $($nav.Count)）"
+    foreach ($navName in @('下载','外观与通知','启动与后台','浏览器集成','网络代理','文件处理','BitTorrent','定时下载','快捷键','关于')) {
         Select-NavItem $settings $navName
         Start-Sleep -Milliseconds 350
         $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
         # 设置页内容在 ScrollViewer 中可纵向滚动，只要求所有可见控件不横向越界（纵向在滚动区内可达）
         Assert-ControlsInsideWindow $settings "设置页 $navName" -HorizontalOnly
     }
-    Assert-True $true '设置页 9 个分页均可切换，控件不横向越界'
+    Assert-True $true '设置页 10 个分页均可切换，控件不横向越界'
     Select-NavItem $settings '快捷键'
     Start-Sleep -Milliseconds 450
     $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
@@ -371,6 +385,86 @@ try {
     Assert-True ((Get-TextBoxValue $settings 'HotkeyShowBox') -eq 'Ctrl+Alt+D') '默认「显示主窗口」快捷键显示为 Ctrl+Alt+D'
     Assert-True ((Get-TextBoxValue $settings 'HotkeyPauseBox') -eq 'Ctrl+Alt+S') '默认「暂停全部任务」快捷键显示为 Ctrl+Alt+S'
     Assert-True ((Get-TextBoxValue $settings 'HotkeyNewBox') -eq 'Ctrl+Alt+N') '默认「新建下载任务」快捷键显示为 Ctrl+Alt+N'
+
+    # ---------- 关于页：版本/构建信息、更新区迁移、链接与诊断、许可证折叠 ----------
+    Select-NavItem $settings '关于'
+    Start-Sleep -Milliseconds 500
+    $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
+    Assert-True ((Get-TextBoxValue $settings 'AboutVersionText') -match '1\.50\.0') '关于页版本号含 1.50.0'
+    $buildLine = Get-TextBoxValue $settings 'AboutBuildLine'
+    Assert-True ($buildLine -match '提交' -and $buildLine -match '\.NET' -and $buildLine -match 'Windows') '关于页显示提交/架构/.NET/Windows 构建信息'
+    Assert-True ($buildLine -match '(便携版|安装版)') '关于页构建信息标出运行形态（安装版/便携版）'
+    foreach ($id in @('UpdateVersionText','UpdateAutoBox','UpdateFeedBox','UpdateCheckBtn','DataDirBox','OpenDataDirBtn','LinkGitHubBtn','LinkReleasesBtn','LinkIssuesBtn','LinkReadmeBtn','DiagSummaryBox','OpenDiagLogBtn','CopyDiagBtn','CopyDiagStatus','NoticesToggleBtn','MitLicenseToggleBtn')) {
+        Assert-True ($null -ne (Find-ByAutomationId $settings $id)) "关于页控件存在：$id"
+    }
+    Assert-True ((Get-TextBoxValue $settings 'UpdateVersionText') -match '1\.50\.0') '软件更新区随版本信息一同位于关于页（1.50.0）'
+    $diagText = Get-TextBoxValue $settings 'DiagSummaryBox'
+    Assert-True ($diagText -match 'Version:' -and $diagText -match 'Commit:' -and $diagText -match 'InformationalVersion:' -and $diagText -match 'InstalledOrPortable:' -and $diagText -match 'DataDir:' -and $diagText -match 'TaskTotal:' -and $diagText -match 'TaskRunning:' -and $diagText -match 'TaskQueued:' -and $diagText -match 'Theme:') '诊断摘要包含版本/形态/主题/路径/任务计数'
+    Assert-True ($diagText -match 'Windows:' -and $diagText -match 'OSArchitecture:' -and $diagText -match 'ProcessArchitecture:' -and $diagText -match '\.NET Runtime:') '诊断摘要包含 Windows/.NET 与架构信息'
+    Assert-True ($diagText -notmatch '(?i)https?://' -and $diagText -notmatch '(?i)cookie\s*[:=]' -and $diagText -notmatch '(?i)password\s*[:=]') '诊断摘要不含链接、Cookie 或密码'
+    Assert-True ((Find-ByAutomationId $settings 'CopyDiagStatus').Current.Name -match '尚未复制') '诊断复制状态初始为尚未复制'
+
+    # 「启动与后台」只保留启动/托盘：更新区与数据目录已迁到关于页（本页不再显示）
+    Select-NavItem $settings '启动与后台'
+    Start-Sleep -Milliseconds 450
+    $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
+    foreach ($id in @('AutoStartBox','ShowTrayBox','TrayBox')) {
+        Assert-True ($null -ne (Find-ByAutomationId $settings $id)) "启动页仍保留控件：$id"
+    }
+    foreach ($id in @('UpdateCheckBtn','UpdateVersionText','DataDirBox')) {
+        $moved = Find-ByAutomationId $settings $id
+        Assert-True ($null -eq $moved -or $moved.Current.IsOffscreen) "「$id」已迁出启动页（启动页不再显示）"
+    }
+
+    # 回到关于页：滚到底部，验证致谢默认收起 → 展开可见 → 再次收起（不加载网页、不打开浏览器）
+    Select-NavItem $settings '关于'
+    Start-Sleep -Milliseconds 500
+    $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
+    [void](Scroll-PageToBottom $settings 'PageAbout')
+    Start-Sleep -Milliseconds 450
+    $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
+    Assert-True ($null -eq (Find-ByAutomationId $settings 'NoticesContent')) '关于页默认收起完整第三方致谢'
+    $noticesBtn = Find-ByAutomationId $settings 'NoticesToggleBtn'
+    Assert-True ($null -ne $noticesBtn -and $noticesBtn.Current.Name -like '*查看完整第三方致谢*') '找到第三方致谢展开按钮'
+    Invoke-Element $noticesBtn
+    Start-Sleep -Milliseconds 500
+    $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
+    $noticesBtn = Find-ByAutomationId $settings 'NoticesToggleBtn'
+    Assert-True ($null -ne $noticesBtn -and $noticesBtn.Current.Name -like '*收起第三方致谢*') '点击后第三方致谢按钮切换为收起'
+    [void](Scroll-PageToBottom $settings 'PageAbout')
+    Start-Sleep -Milliseconds 450
+    $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
+    $notices = Find-ByAutomationId $settings 'NoticesContent'
+    Assert-True ($null -ne $notices -and -not $notices.Current.IsOffscreen -and $notices.Current.Name -like '*MonoTorrent*') '展开后完整第三方致谢可见且含 MonoTorrent'
+    $noticesBtn = Find-ByAutomationId $settings 'NoticesToggleBtn'
+    Invoke-Element $noticesBtn
+    Start-Sleep -Milliseconds 500
+    $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
+    $noticesBtn = Find-ByAutomationId $settings 'NoticesToggleBtn'
+    Assert-True ($null -ne $noticesBtn -and $noticesBtn.Current.Name -like '*查看完整第三方致谢*') '再次点击后第三方致谢收起'
+    Assert-True ($null -eq (Find-ByAutomationId $settings 'NoticesContent')) '收起后第三方致谢内容不再显示'
+
+    # MIT 许可证同样默认收起，展开后可见完整 MIT 文本，再次点击收起
+    [void](Scroll-PageToBottom $settings 'PageAbout')
+    Start-Sleep -Milliseconds 350
+    $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
+    Assert-True ($null -eq (Find-ByAutomationId $settings 'MitLicenseContent')) '关于页默认收起 MIT 许可证'
+    $mitBtn = Find-ByAutomationId $settings 'MitLicenseToggleBtn'
+    Invoke-Element $mitBtn
+    Start-Sleep -Milliseconds 500
+    $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
+    [void](Scroll-PageToBottom $settings 'PageAbout')
+    Start-Sleep -Milliseconds 450
+    $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
+    $mit = Find-ByAutomationId $settings 'MitLicenseContent'
+    Assert-True ($null -ne $mit -and -not $mit.Current.IsOffscreen -and $mit.Current.Name -like '*Permission is hereby granted*' -and $mit.Current.Name -like '*Copyright (c) 2026 FunnyGold*') '展开后完整 MIT 许可证可见'
+    $mitBtn = Find-ByAutomationId $settings 'MitLicenseToggleBtn'
+    Assert-True ($null -ne $mitBtn -and $mitBtn.Current.Name -like '*收起 MIT 许可证*') 'MIT 许可证按钮切换为收起'
+    Invoke-Element $mitBtn
+    Start-Sleep -Milliseconds 500
+    $settings = [System.Windows.Automation.AutomationElement]::FromHandle($sh)
+    Assert-True ($null -eq (Find-ByAutomationId $settings 'MitLicenseContent')) '再次点击后 MIT 许可证收起'
+
     Select-NavItem $settings '外观与通知'
     Start-Sleep -Milliseconds 500
     $dark = Find-ByAutomationId $settings 'DarkBox'

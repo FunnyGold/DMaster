@@ -13,6 +13,7 @@
   <ItemGroup>
     <!-- 窗口/托盘通过 pack URI 读这个图标；exe 那份由 ApplicationIcon 单独嵌入 -->
     <Resource Include="Assets\DMaster.ico" />
+    <Resource Include="Assets\DMaster-about.png" />
   </ItemGroup>
 
   <ItemGroup>

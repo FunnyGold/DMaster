@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -187,6 +189,7 @@ public partial class SettingsWindow : ChromeWindow
         UaBox.Text = settings.UserAgent;
 
         DataDirBox.Text = DataPaths.Dir;
+        RefreshAboutInfo();
         UpdateFfmpegStatus();
 
         DoneBox.ItemsSource = DoneOptions;
@@ -230,6 +233,10 @@ public partial class SettingsWindow : ChromeWindow
         PageSchedule.Visibility = tag == "schedule" ? Visibility.Visible : Visibility.Collapsed;
         PageBt.Visibility = tag == "bt" ? Visibility.Visible : Visibility.Collapsed;
         PageHotkeys.Visibility = tag == "hotkeys" ? Visibility.Visible : Visibility.Collapsed;
+        PageAbout.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
+
+        // 每次进入关于页刷新一次：主题预览切换后诊断摘要里的主题行也能跟上。
+        if (tag == "about") RefreshAboutInfo();
     }
 
     private readonly string _originalTheme;
@@ -485,18 +492,115 @@ public partial class SettingsWindow : ChromeWindow
         main.ShowUpdateDialog(info);
     }
 
-    private void OpenDataDir_Click(object sender, RoutedEventArgs e)
-    {
-        var dir = DataPaths.Dir;
+    private void OpenDataDir_Click(object sender, RoutedEventArgs e) => OpenDataDirectory(DataPaths.Dir);
 
+    private static void OpenDataDirectory(string dir)
+    {
         if (!Directory.Exists(dir))
         {
             AppServices.ShowError($"数据目录不存在：\n{dir}");
             return;
         }
 
-        try { System.Diagnostics.Process.Start("explorer.exe", $"\"{dir}\""); }
+        try { Process.Start(new ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true }); }
         catch (Exception ex) { AppServices.ShowError("打开目录失败。", ex); }
+    }
+
+    // ---------- 关于页：版本/构建信息、固定外链、诊断、许可证折叠 ----------
+
+    // 外链只允许这四个固定 https 常量；OpenLink_Click 按按钮名取常量，不读取任何用户可编辑的文本。
+    private const string GitHubRepoUrl = "https://github.com/FunnyGold/DMaster";
+    private const string GitHubReleasesUrl = "https://github.com/FunnyGold/DMaster/releases";
+    private const string GitHubIssuesUrl = "https://github.com/FunnyGold/DMaster/issues";
+    private const string GitHubReadmeUrl = "https://github.com/FunnyGold/DMaster#readme";
+
+    /// <summary>刷新关于页的版本号、构建/发现信息与只读诊断摘要。</summary>
+    private void RefreshAboutInfo()
+    {
+        if (AboutVersionText is null) return;
+
+        AboutVersionText.Text = AppInfo.Version;
+
+        var arch = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+        AboutBuildLine.Text =
+            $"提交 {AppInfo.CommitDisplay} · {arch} · {RuntimeInformation.FrameworkDescription} · " +
+            $"Windows {Environment.OSVersion.Version} · {AboutDiagnostics.Edition}";
+
+        if (DiagSummaryBox is not null)
+            DiagSummaryBox.Text = AboutDiagnostics.Build();
+    }
+
+    private void OpenLink_Click(object sender, RoutedEventArgs e)
+    {
+        var url = (sender as FrameworkElement)?.Name switch
+        {
+            nameof(LinkGitHubBtn) => GitHubRepoUrl,
+            nameof(LinkReleasesBtn) => GitHubReleasesUrl,
+            nameof(LinkIssuesBtn) => GitHubIssuesUrl,
+            nameof(LinkReadmeBtn) => GitHubReadmeUrl,
+            _ => null
+        };
+        if (url is null) return;
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            AppServices.ShowError("打开链接失败。", ex);
+        }
+    }
+
+    private void OpenDiagLog_Click(object sender, RoutedEventArgs e)
+    {
+        var logPath = Path.Combine(DataPaths.Dir, "diag.log");
+
+        if (!File.Exists(logPath))
+        {
+            // 没日志时先告知，再把数据目录打开，方便用户确认 data 的位置。
+            AppServices.ShowError($"还没有诊断日志：\n{logPath}\n\n点「确定」后打开数据目录。");
+            OpenDataDirectory(DataPaths.Dir);
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{logPath}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            AppServices.ShowError("打开诊断日志失败。", ex);
+        }
+    }
+
+    private void CopyDiag_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var text = AboutDiagnostics.Build();
+            DiagSummaryBox.Text = text;
+            Clipboard.SetText(text);
+            CopyDiagStatus.Text = "已复制到剪贴板";
+        }
+        catch (Exception ex)
+        {
+            CopyDiagStatus.Text = "复制失败：" + ex.Message;
+        }
+    }
+
+    private void NoticesToggle_Click(object sender, RoutedEventArgs e)
+    {
+        var show = NoticesPanel.Visibility != Visibility.Visible;
+        NoticesPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        NoticesToggleBtn.Content = show ? "收起第三方致谢" : "查看完整第三方致谢";
+    }
+
+    private void MitLicenseToggle_Click(object sender, RoutedEventArgs e)
+    {
+        var show = MitLicensePanel.Visibility != Visibility.Visible;
+        MitLicensePanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        MitLicenseToggleBtn.Content = show ? "收起 MIT 许可证" : "查看 MIT 许可证";
     }
 
     private static string ExtensionFolder()
