@@ -2,7 +2,12 @@
 # -*- coding: utf-8 -*-
 """
 DMaster · Brand icon studies · LAB B
-Swiss Poster / Editorial direction — reproducible Pillow + NumPy generator.
+Swiss Poster / Editorial direction, DOWNLOAD-FIRST — reproducible Pillow + NumPy generator.
+
+Three directions:
+    b1  Blue Landing    — IKB disc receiving an ink down arrow through a paper keyline.
+    b2  Diving Ribbon   — IKB diagonal ribbon bends into a down arrow over an ink landing bar.
+    b3  Folded Descent  — two-sided origami arrow, paper white / IKB, ink outline and fold crease.
 
 All artwork is drawn procedurally from flat colour fields and geometric primitives.
 No external images, logos, textures, or downloaded assets are used.
@@ -16,10 +21,8 @@ from __future__ import annotations
 
 import argparse
 import math
-import sys
 from functools import lru_cache
 from pathlib import Path
-from typing import Iterable
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFont
@@ -30,15 +33,13 @@ SS = 4                           # supersampling factor for vector-like antialia
 R = S * SS
 
 # ---------------------------------------------------------------------------
-# Palette — warm paper, paper white, ink black, IKB blue; paper grey only.
+# Palette — warm paper, paper white, ink black, IKB blue. Download first.
 # ---------------------------------------------------------------------------
 PAPER = (243, 234, 216)          # warm paper
 PAPER_WHITE = (255, 251, 241)    # clean paper white
-PAPER_SHADE = (232, 220, 199)    # folded-page shade / paper grey
 PAPER_TILE = (246, 240, 228)     # slightly lighter warm stock for B3
 INK = (20, 21, 24)               # near-black ink
 IKB = (19, 52, 229)              # International Klein Blue, screen-tuned
-YELLOW = (242, 202, 116)         # pale warm accent (restraint: small editorial marks only)
 
 TILE_RADIUS = 72
 
@@ -61,207 +62,141 @@ def _tile_mask(radius: float = TILE_RADIUS) -> Image.Image:
     return m
 
 
-def _half_disc_mask(cx: float, cy: float, r: float, start: float = -90, end: float = 90) -> Image.Image:
+def _polygon_mask(points: list[tuple[float, float]]) -> Image.Image:
     m = _mask(0)
-    ImageDraw.Draw(m).pieslice(_box(cx - r, cy - r, cx + r, cy + r), start=start, end=end, fill=255)
+    ImageDraw.Draw(m).polygon([(_i(x), _i(y)) for x, y in points], fill=255)
     return m
 
 
-def _d_outer(cx: float, cy: float, x0: float, top: float, bottom: float, join: float, t: float) -> Image.Image:
-    """Silhouette of a geometric D whose bowl is a perfect semicircle."""
-    r = (bottom - top) / 2.0
+def _disc_mask(cx: float, cy: float, r: float) -> Image.Image:
+    m = _mask(0)
+    ImageDraw.Draw(m).ellipse(_box(cx - r, cy - r, cx + r, cy + r), fill=255)
+    return m
+
+
+def _expanded_polygon_mask(points: list[tuple[float, float]], pad: float, steps: int = 48) -> Image.Image:
+    """Rounded expansion of a polygon by `pad` grid units (Minkowski sum with a disc)."""
     m = _mask(0)
     d = ImageDraw.Draw(m)
-    d.rectangle(_box(x0, top, join, bottom), fill=255)
-    d.pieslice(_box(join - r, cy - r, join + r, cy + r), start=-90, end=90, fill=255)
+    angles = np.linspace(0.0, 2.0 * math.pi, steps, endpoint=False)
+    for dx, dy in zip(np.cos(angles) * pad, np.sin(angles) * pad):
+        d.polygon([(_i(x + dx), _i(y + dy)) for x, y in points], fill=255)
     return m
 
 
-def _d_stroke(x0: float, top: float, bottom: float, join: float, t: float) -> Image.Image:
-    """Ink-only D: outer silhouette minus its open counter."""
-    cy = (top + bottom) / 2.0
-    r = (bottom - top) / 2.0
-    outer = _d_outer(join, cy, x0, top, bottom, join, t)
-    inner = _mask(0)
-    di = ImageDraw.Draw(inner)
-    di.rectangle(_box(x0 + t, top + t, join, bottom - t), fill=255)
-    ri = r - t
-    di.pieslice(_box(join - ri, cy - ri, join + ri, cy + ri), start=-90, end=90, fill=255)
-    return ImageChops.subtract(outer, inner)
+def _arrow_points(cx: float, top: float, shaft_hw: float, shoulder_y: float,
+                  head_hw: float, tip_y: float) -> list[tuple[float, float]]:
+    """A crisp downward arrow: rectangular shaft + triangular head."""
+    return [(cx - shaft_hw, top), (cx + shaft_hw, top), (cx + shaft_hw, shoulder_y),
+            (cx + head_hw, shoulder_y), (cx, tip_y), (cx - head_hw, shoulder_y),
+            (cx - shaft_hw, shoulder_y)]
 
 
 @lru_cache(maxsize=None)
-def _ink_masks_b1(detail: str) -> tuple[Image.Image, Image.Image]:
-    # Small renditions are optically corrected: slightly heavier ink so the
-    # paper-coloured reversal through the disc survives a 1–2 physical-pixel gap.
+def _b1_geometry(detail: str) -> tuple[Image.Image, Image.Image, Image.Image]:
+    """B1 · Blue Landing: the disc is the destination, the down arrow is the hero."""
     if detail == "xs":
-        cx, cy, rad = 638.0, 512.0, 320.0
-        x0, top, bottom, join, t = 112.0, 196.0, 828.0, 472.0, 108.0
+        # 16–24 px: wider arrow, stronger keyline, disc almost fills the tile.
+        disc = _disc_mask(512.0, 512.0, 382.0)
+        arrow = _arrow_points(410.0, 108.0, 88.0, 558.0, 224.0, 892.0)
+        halo = 38.0
     elif detail == "sm":
-        cx, cy, rad = 646.0, 512.0, 318.0
-        x0, top, bottom, join, t = 120.0, 208.0, 816.0, 482.0, 84.0
+        disc = _disc_mask(512.0, 512.0, 372.0)
+        arrow = _arrow_points(416.0, 122.0, 70.0, 568.0, 200.0, 864.0)
+        halo = 31.0
     else:
-        cx, cy, rad = 650.0, 512.0, 318.0
-        x0, top, bottom, join, t = 124.0, 214.0, 810.0, 486.0, 72.0
-    circ = _half_disc_mask(cx, cy, rad, -180, 180)
-    stroke = _d_stroke(x0, top, bottom, join, t)
-    return circ, stroke
+        disc = _disc_mask(512.0, 512.0, 370.0)
+        arrow = _arrow_points(416.0, 124.0, 64.0, 566.0, 190.0, 862.0)
+        halo = 25.0
+    arrow_mask = _polygon_mask(arrow)
+    paper_keyline = _expanded_polygon_mask(arrow, halo)
+    return disc, paper_keyline, arrow_mask
 
 
 def render_b1(detail: str = "lg") -> Image.Image:
-    """B1 · Counterpoint — warm paper, IKB disc, ink D; stroke reverses on blue."""
+    """B1 · Blue Landing — IKB disc receiving an ink arrow, separated by a paper keyline."""
     canvas = Image.new("RGB", (R, R), PAPER)
-    circ, stroke = _ink_masks_b1(detail)
-    canvas.paste(IKB, (0, 0), circ)
-    canvas.paste(INK, (0, 0), stroke)
-    # The letter cuts through the blue as bare paper: a three-colour stencil.
-    overlap = ImageChops.multiply(stroke, circ)
-    canvas.paste(PAPER, (0, 0), overlap)
+    disc, paper_keyline, arrow = _b1_geometry(detail)
+    canvas.paste(IKB, (0, 0), disc)
+    canvas.paste(PAPER, (0, 0), paper_keyline)
+    canvas.paste(INK, (0, 0), arrow)
     return canvas
-
-
-def _band_polygon(cx: float, cy: float, angle_deg: float, width: float, length: float = 1600.0) -> list[int]:
-    a = math.radians(angle_deg)
-    dx, dy = math.cos(a), math.sin(a)
-    nx, ny = -dy, dx
-    pts: list[tuple[int, int]] = []
-    # Walk the strip: -normal / upstream → +normal / upstream → +normal / downstream → -normal / downstream.
-    for n_sign, d_sign in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-        ux = cx + nx * (width / 2.0) * n_sign + dx * length * d_sign
-        uy = cy + ny * (width / 2.0) * n_sign + dy * length * d_sign
-        pts.append((_i(ux), _i(uy)))
-    return [v for pt in pts for v in pt]
 
 
 @lru_cache(maxsize=None)
-def _ink_masks_b2(detail: str) -> tuple[Image.Image, Image.Image]:
-    # D is intentionally kept whole; a paper keyline separates it from the band.
+def _b2_geometry(detail: str) -> tuple[list[tuple[float, float]], tuple[float, float, float, float, float]]:
+    """B2 · Diving Ribbon: one IKB shape = diagonal ribbon bending into a down arrow + ink tray."""
     if detail == "xs":
-        x0, top, bottom, join, t = 140.0, 184.0, 840.0, 504.0, 104.0
-        halo = 42.0
+        top, base_y, tip_y, hx, head_hw, top_hw = 100.0, 552.0, 838.0, 582.0, 300.0, 106.0
+        tray = (368.0, 902.0, 796.0, 972.0, 24.0)
     elif detail == "sm":
-        x0, top, bottom, join, t = 142.0, 186.0, 838.0, 506.0, 95.0
-        halo = 33.0
+        top, base_y, tip_y, hx, head_hw, top_hw = 98.0, 554.0, 848.0, 582.0, 292.0, 100.0
+        tray = (358.0, 906.0, 806.0, 968.0, 22.0)
     else:
-        x0, top, bottom, join, t = 146.0, 188.0, 836.0, 508.0, 86.0
-        halo = 27.0
-    ink = _d_stroke(x0, top, bottom, join, t)
-    clear = _d_stroke(x0 - halo, top - halo, bottom + halo, join, t + 2 * halo)
-    return ink, clear
+        top, base_y, tip_y, hx, head_hw, top_hw = 100.0, 556.0, 846.0, 582.0, 286.0, 88.0
+        tray = (356.0, 906.0, 808.0, 964.0, 22.0)
+    # The shaft centre travels down-right at 3:4; the head then points straight down.
+    top_cx = hx - (base_y - top) * 0.75
+    arrow = [(top_cx - top_hw, top), (top_cx + top_hw, top),
+             (hx + top_hw, base_y), (hx + head_hw, base_y), (hx, tip_y),
+             (hx - head_hw, base_y), (hx - top_hw, base_y)]
+    return arrow, tray
 
 
 def render_b2(detail: str = "lg") -> Image.Image:
-    """B2 · Diagonal Dispatch — an IKB band runs behind a whole ink D."""
+    """B2 · Diving Ribbon — diagonal IKB ribbon folds into a down arrow above an ink landing bar."""
     canvas = Image.new("RGB", (R, R), PAPER)
     d = ImageDraw.Draw(canvas)
-    band_w = {"lg": 196.0, "sm": 200.0, "xs": 216.0}[detail]
-    band = _band_polygon(456.0, 350.0, 42.0, band_w)
-    d.polygon(band, fill=IKB)
-    ink, clear = _ink_masks_b2(detail)
-    canvas.paste(PAPER, (0, 0), clear)
-    canvas.paste(INK, (0, 0), ink)
+    arrow, (x0, y0, x1, y1, r) = _b2_geometry(detail)
+    d.polygon([(_i(x), _i(y)) for x, y in arrow], fill=IKB)
+    d.rounded_rectangle(_box(x0, y0, x1, y1), radius=_i(r), fill=INK)
     return canvas
 
 
-@lru_cache(maxsize=1)
-def _folio_metrics() -> dict:
-    x0, top, bottom, join, t = 146.0, 188.0, 836.0, 498.0, 76.0
-    cy = (top + bottom) / 2.0
-    r_out = (bottom - top) / 2.0
-    return dict(x0=x0, top=top, bottom=bottom, join=join, t=t, cy=cy, r_out=r_out, r_in=r_out - t)
+@lru_cache(maxsize=None)
+def _b3_geometry(detail: str) -> tuple[list[tuple[float, float]], list[tuple[float, float]], float]:
+    """B3 · Folded Descent: two-sided paper dart; parameters are (cx, top, shaft_hw, shoulder_y, head_hw, tip_y)."""
+    if detail == "xs":
+        # 16–24 px: simplify to one bold two-tone dart with a sturdier ink edge; no hairline crease.
+        outer = _arrow_points(512.0, 70.0, 182.0, 468.0, 370.0, 958.0)
+        inner = _arrow_points(512.0, 152.0, 122.0, 478.0, 290.0, 864.0)
+        crease = 0.0
+    elif detail == "sm":
+        outer = _arrow_points(512.0, 82.0, 172.0, 480.0, 354.0, 938.0)
+        inner = _arrow_points(512.0, 146.0, 122.0, 484.0, 300.0, 866.0)
+        crease = 24.0
+    else:
+        outer = _arrow_points(512.0, 104.0, 160.0, 492.0, 334.0, 914.0)
+        inner = _arrow_points(512.0, 148.0, 124.0, 488.0, 300.0, 866.0)
+        crease = 12.0
+    return outer, inner, crease
 
 
 def render_b3(detail: str = "lg") -> Image.Image:
-    """B3 · Folio in Fold — an ink D outline holds a pleated paper fan and IKB seal."""
+    """B3 · Folded Descent — an origami paper arrow, one side paper white, one side IKB."""
     canvas = Image.new("RGB", (R, R), PAPER_TILE)
-    m = _folio_metrics()
+    outer, inner, crease_w = _b3_geometry(detail)
+    cx, tip_y = inner[4]
+    top = inner[0][1]
+    shaft_hw = inner[1][0] - cx
+    shoulder_y = inner[2][1]
+    head_hw = inner[3][0] - cx
 
-    if detail == "xs":
-        # Simplified for 16–24 px: sturdier outline, one clean paper leaf, no hairlines.
-        x0, top, bottom, join, t = 132.0, 180.0, 844.0, 492.0, 108.0
-        cy = (top + bottom) / 2.0
-        r_out = (bottom - top) / 2.0
-        r_in = r_out - t
-        outer = _d_outer(join, cy, x0, top, bottom, join, t)
-        canvas.paste(INK, (0, 0), outer)
-        inner = _mask(0)
-        di = ImageDraw.Draw(inner)
-        di.rectangle(_box(x0 + t, top + t, join, bottom - t), fill=255)
-        di.pieslice(_box(join - r_in, cy - r_in, join + r_in, cy + r_in), start=-90, end=90, fill=255)
-        canvas.paste(PAPER_WHITE, (0, 0), inner)
-        leaf = _mask(0)
-        ImageDraw.Draw(leaf).pieslice(_box(join - r_in, cy - r_in, join + r_in, cy + r_in), start=0, end=90, fill=255)
-        canvas.paste(PAPER_SHADE, (0, 0), leaf)
-        sq = 140.0
-        ImageDraw.Draw(canvas).rectangle(_box(join - sq / 2, cy - sq / 2, join + sq / 2, cy + sq / 2), fill=IKB)
-        return canvas
+    # Ink outline / backing silhouette.
+    canvas.paste(INK, (0, 0), _polygon_mask(outer))
 
-    x0, top, bottom, join, t, cy, r_out, r_in = (m[k] for k in ("x0", "top", "bottom", "join", "t", "cy", "r_out", "r_in"))
+    # Folded paper dart: left face paper white, right face IKB.
+    inner_mask = _polygon_mask(inner)
+    canvas.paste(PAPER_WHITE, (0, 0), inner_mask)
+    right = [(cx, top), (cx + shaft_hw, top), (cx + shaft_hw, shoulder_y),
+             (cx + head_hw, shoulder_y), (cx, tip_y)]
+    blue = ImageChops.multiply(_polygon_mask(right), inner_mask)
+    canvas.paste(IKB, (0, 0), blue)
 
-    if detail == "sm":
-        # 32–64 px: slightly stronger ink, fewer pleats, thicker crease marks.
-        x0, top, bottom, join, t = 138.0, 180.0, 844.0, 494.0, 90.0
-        cy = (top + bottom) / 2.0
-        r_out = (bottom - top) / 2.0
-        r_in = r_out - t
-
-    # 1. Full ink silhouette, then knock out its D-shaped counter.
-    outer = _d_outer(join, cy, x0, top, bottom, join, t)
-    canvas.paste(INK, (0, 0), outer)
-    inner = _mask(0)
-    di = ImageDraw.Draw(inner)
-    di.rectangle(_box(x0 + t, top + t, join, bottom - t), fill=255)
-    di.pieslice(_box(join - r_in, cy - r_in, join + r_in, cy + r_in), start=-90, end=90, fill=255)
-    canvas.paste(PAPER_WHITE, (0, 0), inner)
-
-    # 2. Folded fan fills the bowl's counter with alternating paper lights.
-    fan = _mask(0)
-    df = ImageDraw.Draw(fan)
-    if detail == "sm":
-        sectors = [(-90, -30, PAPER_WHITE), (-30, 30, PAPER_SHADE), (30, 90, PAPER_WHITE)]
-        crease_angles = [-30, 30]
-        crease_w = 18.0
-        crease_span = r_in - 2.0
-    else:
-        sectors = [(-90, -60, PAPER_WHITE), (-60, -30, PAPER_SHADE), (-30, 0, PAPER_WHITE),
-                   (0, 30, PAPER_SHADE), (30, 60, PAPER_WHITE), (60, 90, PAPER_SHADE)]
-        crease_angles = [-60, -30, 0, 30, 60]
-        crease_w = 8.0
-        crease_span = r_in + 2.0
-    # Fill all wedges on the paper-white layer using an RGB strip clipped by the fan mask.
-    strip = Image.new("RGB", (R, R), PAPER_WHITE)
-    ds = ImageDraw.Draw(strip)
-    for a0, a1, col in sectors:
-        ds.pieslice(_box(join - r_in, cy - r_in, join + r_in, cy + r_in), start=a0, end=a1, fill=col)
-    fan = ImageChops.multiply(inner, _half_disc_mask(join, cy, r_in, -90, 90))
-    # Clip the strip to the right-hand semicircle of the counter.
-    rgb_fan = Image.new("RGB", (R, R), PAPER_WHITE)
-    rgb_fan.paste(strip, (0, 0), fan)
-    canvas.paste(rgb_fan, (0, 0), fan)
-
-    # 3. Ink creases radiating from the IKB seal, drawn over the paper folds.
-    dc = ImageDraw.Draw(canvas)
-    for ang in crease_angles:
-        a = math.radians(ang)
-        ex, ey = join + math.cos(a) * crease_span, cy + math.sin(a) * crease_span
-        dc.line([(_i(join), _i(cy)), (_i(ex), _i(ey))], fill=INK, width=max(1, _i(crease_w)))
-    # Spine rule separating the flat page margin from the folded fan.
-    dc.line([(_i(join), _i(top + t)), (_i(join), _i(bottom - t))], fill=INK, width=max(1, _i(crease_w)))
-
-    # 4. One small IKB square as the pivot / printer's seal.
-    if detail == "sm":
-        sq = 128.0
-    else:
-        sq = 104.0
-    seal = _mask(0)
-    ImageDraw.Draw(seal).rectangle(_box(join - sq / 2, cy - sq / 2, join + sq / 2, cy + sq / 2), fill=255)
-    # Tiny paper rim makes the square sit cleanly on both light and shaded folds.
-    rim = 0.0 if detail == "xs" else (10.0 if detail == "lg" else 7.0)
-    if rim > 0:
-        rim_mask = _mask(0)
-        ImageDraw.Draw(rim_mask).rectangle(_box(join - sq / 2 - rim, cy - sq / 2 - rim, join + sq / 2 + rim, cy + sq / 2 + rim), fill=255)
-        canvas.paste(PAPER_WHITE, (0, 0), ImageChops.multiply(rim_mask, inner))
-    canvas.paste(IKB, (0, 0), seal)
+    # Ink crease along the centre fold. Dropped for 16–24 px to keep the colour split crisp.
+    if crease_w > 0:
+        ImageDraw.Draw(canvas).line([(_i(cx), _i(top)), (_i(cx), _i(tip_y))],
+                                    fill=INK, width=max(1, _i(crease_w)))
     return canvas
 
 
@@ -347,22 +282,22 @@ def draw_text(draw: ImageDraw.ImageDraw, xy: tuple[float, float], text: str, fnt
 
 SCHEMES = [
     dict(
-        key="b1", no="01", cn="对位圆舞", en="COUNTERPOINT",
-        lines=["暖纸上落一枚巨大 IKB 蓝圆，", "墨色 D 与圆相遇处转为纸白，", "让字形与色块彼此让位。"],
-        short="蓝圆与墨 D 借纸白让位，三色互为图底。",
-        file="b1-counterpoint-1024.png",
+        key="b1", no="01", cn="蓝盘落点", en="BLUE LANDING",
+        lines=["IKB 大圆像一张接住下载的盘，", "墨色向下箭头穿过蓝面，", "以一圈纸白留缝把自己托出。"],
+        short="蓝盘承接墨箭，以纸白留缝分层，第一眼就是下载。",
+        file="b1-blue-landing-1024.png",
     ),
     dict(
-        key="b2", no="02", cn="蓝带穿行", en="DIAGONAL DISPATCH",
-        lines=["一道 IKB 斜带自左上贯向右下，", "墨色 D 完整立于其前，", "以一道纸白留缝拉开层次。"],
-        short="IKB 斜带从墨 D 身后穿过，以纸白留缝分层。",
-        file="b2-diagonal-dispatch-1024.png",
+        key="b2", no="02", cn="俯冲蓝带", en="DIVING RIBBON",
+        lines=["IKB 蓝带自左上俯冲，", "在底部展开为宽大的下箭形，", "墨色托线如接收槽稳稳接住。"],
+        short="斜向蓝带折成俯冲箭头，墨色托线接住落点。",
+        file="b2-diving-ribbon-1024.png",
     ),
     dict(
-        key="b3", no="03", cn="折页成章", en="FOLIO IN FOLD",
-        lines=["墨线勾出克制的 D 形页框，", "素白折扇在字腔内展开，", "一枚 IKB 小方印压住轴心。"],
-        short="纸页折扇收入 D 形墨线轮廓，蓝方印压住轴心。",
-        file="b3-folio-in-fold-1024.png",
+        key="b3", no="03", cn="折纸成箭", en="FOLDED DESCENT",
+        lines=["一张双面纸沿中缝折成下箭形，", "素白与 IKB 分居左右两翼，", "墨线勾边与折痕，轻而有方向。"],
+        short="双面折纸沿中缝折成下箭形，素白与 IKB 各占一翼。",
+        file="b3-folded-descent-1024.png",
     ),
 ]
 
@@ -439,7 +374,7 @@ def build_preview() -> Image.Image:
     t1 = "瑞士国际主义海报 × 精致编辑感"
     f_deck = font("cn_medium", 18)
     draw.text((right, 62), t1, font=f_deck, fill=BOARD_INK, anchor="ra")
-    t2 = "三套全新图标提案  ·  同一记号在浅色与深色界面中接受检验"
+    t2 = "三套下载优先的图标提案  ·  在浅色与深色界面中接受检验"
     draw.text((right, 91), t2, font=font("cn_regular", 15), fill=BOARD_MUTED, anchor="ra")
     draw.line((left, 124, right, 124), fill=BOARD_INK, width=2)
     draw.line((left, 129, right, 129), fill=BOARD_RULE, width=1)
@@ -469,7 +404,7 @@ def build_preview() -> Image.Image:
     fy = 959
     draw.line((left, fy, right, fy), fill=BOARD_RULE, width=1)
     draw_text(draw, (left, fy + 11), "比例说明", font("cn_medium", 13), BOARD_INK)
-    draw.text((left + 66, fy + 11), "全部图标按标注的实际像素 1:1 展示；小尺寸使用加粗墨线、减少折线、放大蓝方印的专用简化稿。", font=font("cn_regular", 13), fill=BOARD_MUTED)
+    draw.text((left + 66, fy + 11), "全部图标按标注的实际像素 1:1 展示；小尺寸使用加粗箭头、加宽留缝、去掉细折线的专用简化稿。", font=font("cn_regular", 13), fill=BOARD_MUTED)
     draw.text((right, fy + 12), "LAB B  /  01—03", font=font("latin", 12), fill=BOARD_MUTED, anchor="ra")
     return board
 

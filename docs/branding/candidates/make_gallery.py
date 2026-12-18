@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 root=Path(__file__).resolve().parent
 items=[
@@ -8,9 +8,9 @@ items=[
  ("lab-a","蓝港","Blue Harbor","LAB A",root/"lab-a/a1-preview-512.png"),
  ("lab-a","纸间风","Paper Breeze","LAB A",root/"lab-a/a2-preview-512.png"),
  ("lab-a","夜航蓝","Night Flight","LAB A",root/"lab-a/a3-preview-512.png"),
- ("lab-b","对位圆舞","Counterpoint","LAB B",root/"lab-b/b1-counterpoint-1024.png"),
- ("lab-b","蓝带穿行","Diagonal Dispatch","LAB B",root/"lab-b/b2-diagonal-dispatch-1024.png"),
- ("lab-b","折页成章","Folio in Fold","LAB B",root/"lab-b/b3-folio-in-fold-1024.png"),
+ ("lab-b","蓝盘落点","Blue Landing","LAB B",root/"lab-b/b1-blue-landing-1024.png"),
+ ("lab-b","俯冲蓝带","Diving Ribbon","LAB B",root/"lab-b/b2-diving-ribbon-1024.png"),
+ ("lab-b","折纸成箭","Folded Descent","LAB B",root/"lab-b/b3-folded-descent-1024.png"),
  ("lab-c","纸间门廊","Paper Portal","LAB C",root/"lab-c/c1-paper-portal-512.png"),
  ("lab-c","折页落签","Foldmark","LAB C",root/"lab-c/c2-foldmark-512.png"),
  ("lab-c","纸页队列","Paper Queue","LAB C",root/"lab-c/c3-paper-queue-512.png"),
