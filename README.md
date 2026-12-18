@@ -78,15 +78,24 @@ https://github.com/FunnyGold/DMaster/releases/latest/download/dmaster-update.jso
 
 ```json
 {
-  "version": "1.47.1",
-  "url": "https://github.com/.../DMaster-Setup-1.47.1.exe",
+  "version": "1.50.0",
+  "url": "https://github.com/.../DMaster-Setup-1.50.0.exe",
   "sha256": "<安装包 SHA-256>",
   "size": 55316403,
-  "notes": "更新说明"
+  "notes": "更新说明",
+  "portableUrl": "https://github.com/.../DMaster-1.50.0-portable.zip",
+  "portableSha256": "<便携包 SHA-256>",
+  "portableSize": 72870097
 }
 ```
 
-下载后必须校验 SHA-256 一致（缺失或非 64 位十六进制直接拒绝）才会运行安装包；清单/安装包/每跳重定向均要求 HTTPS。设置里可以关闭自动检查或改清单地址。
+下载后必须校验 SHA-256 一致（缺失或非 64 位十六进制直接拒绝）才会运行更新包；清单/更新包/每跳重定向均要求 HTTPS。
+
+- 安装版下载 Setup exe，交给自带更新助手等待旧进程退出后静默安装到当前安装目录；安装失败会写 `%TEMP%\DMaster-update\apply-update.log`、提示原因并重新打开原程序。
+- 便携版下载 `portableUrl` 指向的 zip，校验后在当前目录原地覆盖程序文件（保留 `data`、`downloads` 等用户数据）；清单缺少便携包字段时会明确中止，不会误装到 LocalAppData。
+- 下载阶段可以点「取消下载」或关闭窗口取消；进入安装阶段后才会锁定关闭。
+
+设置里可以关闭自动检查或改清单地址。
 
 ## eMule 与 ED2K
 

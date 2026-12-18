@@ -157,6 +157,8 @@ public partial class SettingsWindow : ChromeWindow
         UpdateAutoBox.IsChecked = settings.UpdateAutoCheck;
         UpdateFeedBox.Text = settings.UpdateFeedUrl ?? "";
         UpdateVersionText.Text = $"当前版本 {UpdateService.VersionText}";
+        UpdateFeedBox.TextChanged += UpdateFeedBox_TextChanged;
+        Closed += (_, _) => CancelUpdateCheck();
         NotifyBox.IsChecked = settings.NotifyOnComplete;
         SoundBox.IsChecked = settings.NotifySound;
         FailPopupBox.IsChecked = settings.NotifyFailPopup;
@@ -330,19 +332,83 @@ public partial class SettingsWindow : ChromeWindow
     private void FfmpegRecheck_Click(object sender, RoutedEventArgs e) => UpdateFfmpegStatus();
 
     private UpdateInfo? _pendingUpdate;
+    private string? _pendingFeed;
+    private CancellationTokenSource? _updateCheckCts;
+
+    private void ClearPendingUpdate()
+    {
+        _pendingUpdate = null;
+        _pendingFeed = null;
+        if (UpdateNowBtn != null) UpdateNowBtn.Visibility = Visibility.Collapsed;
+    }
+
+    private void CancelUpdateCheck()
+    {
+        var cts = _updateCheckCts;
+        if (cts is null) return;
+        try
+        {
+            cts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // 检查刚好已结束并释放 CTS
+        }
+    }
+
+    private void UpdateFeedBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        var hadPending = _pendingUpdate != null || _pendingFeed != null;
+        ClearPendingUpdate();
+
+        if (_updateCheckCts != null)
+        {
+            CancelUpdateCheck();
+            UpdateStatusText.Text = "更新源已更改，请重新检查更新。";
+        }
+        else if (hadPending)
+        {
+            UpdateStatusText.Text = "更新源已更改，请重新检查更新。";
+        }
+    }
 
     private async void UpdateCheck_Click(object sender, RoutedEventArgs e)
     {
+        CancelUpdateCheck();
+        var cts = new CancellationTokenSource();
+        _updateCheckCts = cts;
+        var feed = UpdateService.ResolveFeedUrl(UpdateFeedBox.Text);
+
+        ClearPendingUpdate();
         UpdateCheckBtn.IsEnabled = false;
         UpdateStatusText.Text = "检查中…";
 
         try
         {
-            var info = await UpdateChecker.CheckAsync(UpdateFeedBox.Text.Trim());
+            var info = await UpdateChecker.CheckAsync(feed, cts.Token);
+            if (!ReferenceEquals(_updateCheckCts, cts)) return;
+
+            if (cts.IsCancellationRequested)
+            {
+                ClearPendingUpdate();
+                if (string.Equals(UpdateService.ResolveFeedUrl(UpdateFeedBox.Text), feed, StringComparison.Ordinal))
+                    UpdateStatusText.Text = "检查已取消。";
+                return;
+            }
+
+            var currentFeed = UpdateService.ResolveFeedUrl(UpdateFeedBox.Text);
+            if (!string.Equals(currentFeed, feed, StringComparison.Ordinal))
+            {
+                ClearPendingUpdate();
+                UpdateStatusText.Text = "更新源已更改，请重新检查更新。";
+                return;
+            }
+
             var current = UpdateService.CurrentVersion;
 
             if (info == null)
             {
+                ClearPendingUpdate();
                 UpdateStatusText.Text = "没拿到更新清单（检查地址或网络）。";
                 return;
             }
@@ -350,36 +416,73 @@ public partial class SettingsWindow : ChromeWindow
             if (info.Version > current)
             {
                 _pendingUpdate = info;
+                _pendingFeed = feed;
                 UpdateStatusText.Text = $"发现新版本 v{info.Version}（当前 {UpdateService.VersionText}）。点「立即更新」下载安装。";
                 UpdateNowBtn.Visibility = Visibility.Visible;
             }
             else
             {
-                _pendingUpdate = null;
-                UpdateNowBtn.Visibility = Visibility.Collapsed;
+                ClearPendingUpdate();
                 UpdateStatusText.Text = $"已是最新版本（{UpdateService.VersionText}）。";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            if (ReferenceEquals(_updateCheckCts, cts))
+            {
+                ClearPendingUpdate();
+                if (string.Equals(UpdateService.ResolveFeedUrl(UpdateFeedBox.Text), feed, StringComparison.Ordinal))
+                    UpdateStatusText.Text = "检查已取消。";
             }
         }
         catch (Exception ex)
         {
-            UpdateStatusText.Text = "检查失败：" + ex.Message;
+            if (ReferenceEquals(_updateCheckCts, cts))
+            {
+                ClearPendingUpdate();
+                UpdateStatusText.Text = "检查失败：" + ex.Message;
+            }
         }
         finally
         {
-            UpdateCheckBtn.IsEnabled = true;
+            if (ReferenceEquals(_updateCheckCts, cts))
+            {
+                _updateCheckCts = null;
+                UpdateCheckBtn.IsEnabled = true;
+            }
+            cts.Dispose();
         }
     }
 
     private void UpdateNow_Click(object sender, RoutedEventArgs e)
     {
         var info = _pendingUpdate;
-        if (info == null) return;
+        if (info == null)
+        {
+            ClearPendingUpdate();
+            return;
+        }
+
+        var currentFeed = UpdateService.ResolveFeedUrl(UpdateFeedBox.Text);
+        if (_pendingFeed == null || !string.Equals(currentFeed, _pendingFeed, StringComparison.Ordinal))
+        {
+            ClearPendingUpdate();
+            UpdateStatusText.Text = "更新源已更改，请重新检查更新。";
+            return;
+        }
 
         var main = Owner as MainWindow ?? Application.Current.MainWindow as MainWindow;
+        if (main == null)
+        {
+            ClearPendingUpdate();
+            UpdateStatusText.Text = "无法打开更新窗口：未找到主窗口，请从主窗口重试。";
+            return;
+        }
 
         // 设置窗是模态的，先关掉再弹更新窗，避免模态套模态
+        ClearPendingUpdate();
         Close();
-        main?.ShowUpdateDialog(info);
+        main.ShowUpdateDialog(info);
     }
 
     private void OpenDataDir_Click(object sender, RoutedEventArgs e)

@@ -57,11 +57,22 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $v = '${{ steps.ver.outputs.version }}'
+          if ($v -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') { throw "不支持的版本号: $v" }
+          $v4 = if ($v -match '^\d+\.\d+\.\d+$') { "$v.0" } else { $v }
           dotnet publish src/DMaster.App/DMaster.App.csproj -c Release -r win-x64 `
             --self-contained true -p:PublishSingleFile=true `
             -p:IncludeNativeLibrariesForSelfExtract=false -p:DebugType=none `
+            -p:Version=$v -p:AssemblyVersion=$v4 -p:FileVersion=$v4 -p:InformationalVersion=$v `
             -o publish_sc -v minimal
           if ($LASTEXITCODE -ne 0) { throw 'publish 失败' }
+
+          $exe = Join-Path (Resolve-Path 'publish_sc').Path 'DMaster.exe'
+          if (-not (Test-Path $exe)) { throw 'publish 未生成 DMaster.exe' }
+          $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($exe)
+          if ($info.ProductVersion -ne $v) { throw "DMaster.exe ProductVersion=$($info.ProductVersion)，期望 $v" }
+          if ($info.FileVersion -ne $v4) { throw "DMaster.exe FileVersion=$($info.FileVersion)，期望 $v4" }
+          Write-Output "已校验 DMaster.exe: ProductVersion=$($info.ProductVersion), FileVersion=$($info.FileVersion)"
 
       - name: Package
         shell: pwsh
@@ -116,6 +127,9 @@ jobs:
 
           $sha = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
           $size = (Get-Item $setup).Length
+          if (-not (Test-Path $zip)) { throw "找不到便携包 $zip" }
+          $portableSha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $portableSize = (Get-Item $zip).Length
 
           $manifest = [ordered]@{
             version = $v
@@ -123,6 +137,9 @@ jobs:
             sha256  = $sha
             size    = $size
             notes   = $notes
+            portableUrl    = "https://github.com/$repo/releases/download/$tag/DMaster-$v-portable.zip"
+            portableSha256 = $portableSha
+            portableSize   = $portableSize
           }
 
           [IO.File]::WriteAllText('dist\setup\dmaster-update.json', (($manifest | ConvertTo-Json) -replace "`r?`n", "`n"), (New-Object Text.UTF8Encoding($false)))

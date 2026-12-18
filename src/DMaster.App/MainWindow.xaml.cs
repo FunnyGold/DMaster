@@ -34,6 +34,7 @@ public partial class MainWindow : SwissWindow
     private readonly HashSet<int> _registeredHotkeyIds = new();
     private AddTaskWindow? _addTaskWindow;
     private bool _updateBusy;
+    private UpdateInfo? _activeUpdateInfo;
     private readonly DispatcherTimer _doneTimer;
     private readonly List<DownloadTask> _doneBatch = new();
     private DispatcherTimer? _diagTimer;
@@ -503,14 +504,16 @@ public partial class MainWindow : SwissWindow
         {
             var info = await UpdateChecker.CheckAsync(UpdateService.FeedUrl(_settings));
 
-            _settings.UpdateLastCheck = DateTime.Now.ToString("yyyy-MM-dd");
-            AppServices.SaveSettings();
-
             if (info == null)
             {
+                Diag.Log("[update] 检查更新未获得有效清单，不记录今日已检查");
                 if (!silent) NotificationHost.Show("检查更新失败", "没能获取更新清单。", warning: true);
                 return;
             }
+
+            // 只有拿到合法清单才记录今天已经检查过；失败/被拒绝时下次启动仍会重试。
+            _settings.UpdateLastCheck = DateTime.Now.ToString("yyyy-MM-dd");
+            AppServices.SaveSettings();
 
             if (info.Version <= UpdateService.CurrentVersion)
             {
@@ -536,26 +539,43 @@ public partial class MainWindow : SwissWindow
     public void ShowUpdateDialog(UpdateInfo info)
     {
         var dialog = new UpdateWindow(info) { Owner = this };
-        dialog.ShowDialog();
+        _activeUpdateInfo = info;
+        try
+        {
+            dialog.ShowDialog();
+        }
+        finally
+        {
+            _activeUpdateInfo = null;
+        }
     }
 
-    /// <summary>由更新窗调用：启动安装程序并退出，装完自动重开。</summary>
-    public void InstallUpdateAndRestart(string setupPath)
+    /// <summary>
+    /// 由更新窗调用：写计划并启动独立的更新助手进程；启动成功后设置退出标志并关闭主窗口，
+    /// 由助手等待本进程退出后完成安装/覆盖并拉起新版本。启动失败时返回 false，程序保持运行。
+    /// </summary>
+    public bool InstallUpdateAndRestart(string packagePath, bool isPortable, out string error)
     {
-        var exe = Path.Combine(AppContext.BaseDirectory, "DMaster.exe");
-
-        var psi = new ProcessStartInfo("cmd.exe")
+        var info = _activeUpdateInfo;
+        if (info == null)
         {
-            Arguments = $"/c start \"\" /wait \"{setupPath}\" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS && start \"\" \"{exe}\"",
-            CreateNoWindow = true,
-            UseShellExecute = false,
-            WindowStyle = ProcessWindowStyle.Hidden
-        };
+            error = "没有正在处理的更新信息。";
+            return false;
+        }
 
-        Process.Start(psi);
+        if (!UpdateApplyHelper.TryStart(info, packagePath, isPortable, out error))
+            return false;
+
+        // helper 已成功拉起，允许更新窗随主窗口一起关闭（安装阶段不再拦截关闭）。
+        foreach (Window owned in OwnedWindows)
+        {
+            if (owned is UpdateWindow updateWindow)
+                updateWindow.AllowCloseForInstall();
+        }
 
         _reallyExit = true;
         Close();
+        return true;
     }
     private void ShowFromTray()
     {

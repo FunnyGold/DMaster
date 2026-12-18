@@ -18,6 +18,15 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // 自动更新助手分支：必须在单实例互斥锁、eMule 清理、AppServices 初始化和主窗/托盘之前处理。
+        // helper 要等待旧主进程退出才能替换文件，不能拿单实例锁，也不能打开主窗口或托盘。
+        var helperExitCode = UpdateApplyHelper.TryHandleCommandLine(e.Args);
+        if (helperExitCode.HasValue)
+        {
+            Environment.Exit(helperExitCode.Value);
+            return;
+        }
+
         // 上次被强杀留下的内置 eMule 先清掉
         try { Ed2kRunner.KillStale(); } catch { }
 
