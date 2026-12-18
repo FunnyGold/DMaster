@@ -40,10 +40,9 @@
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <Border Width="36" Height="36" Background="{DynamicResource Swiss.Accent}" CornerRadius="0">
-                            <Path Data="M18,8 L18,24 M12,18 L18,24 L24,18" Stroke="{DynamicResource Swiss.OnAccent}"
-                                  StrokeThickness="2.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-                        </Border>
+                        <Image Source="/Assets/DMaster-about.png" Width="36" Height="36"
+                               RenderOptions.BitmapScalingMode="HighQuality" VerticalAlignment="Center"
+                               AutomationProperties.Name="DMaster 图标"/>
                         <StackPanel Grid.Column="1" Margin="12,1,0,0" VerticalAlignment="Center">
                             <TextBlock Text="DMaster" FontFamily="Bahnschrift, Segoe UI, Microsoft YaHei UI" FontSize="22" FontWeight="Bold"
                                        Foreground="{DynamicResource Swiss.RailText}"/>
